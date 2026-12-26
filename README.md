@@ -14,7 +14,7 @@ Rather than rewarding plausible guessing or blanket abstention, Missingness Benc
 
 Missingness Bench aims to provide a domain-independent, reusable evaluation method for reasoning under incomplete information. See the [research vision and proposed experiments (Japanese)](./docs/research/research-vision.md) for extensions beyond single-turn evaluation.
 
-> **Status**: Stage 2 (v0.1). The case generators, oracle, scorer, baselines, and an adapter for OpenAI-compatible servers are implemented. One model has been run as a [pilot](./examples/gpt-6-luna-report.md). It nearly saturates the current cases, so harder cases are needed before comparing models.
+> **Status**: Stage 2 (v0.1). The case generators, oracle, scorer, baselines, and an adapter for OpenAI-compatible servers are implemented. One model has been run in a [pilot](./examples/gpt-6-luna-prompt2-report.md). It identified every missing fact even in the [harder cases](./examples/gpt-6-luna-levels-report.md), but overlooked contradictions. In a [follow-up experiment](./examples/gpt-6-luna-contradiction-report.md) it reported 66% of 540 contradictions, and 95% once the prompt said that reporting them takes priority. The cases do not yet separate strong models on missing information.
 
 ## Quick Start
 
@@ -25,6 +25,8 @@ uv run missingness-bench generate --seed 42 --groups 5 --out cases.jsonl
 ```
 
 This writes counterfactual groups for three problem families (relations, arithmetic, closed-world records). Each case is released only if the generator's claim matches the result the oracle derives by enumerating every admissible world. All text shown to a model is in English. See [sample cases](./examples/sample-cases.jsonl), which you can reproduce with `--seed 42 --groups 2`.
+
+Add `--level all` for cases whose difficulty changes along one axis at a time: observations needed, facts missing together, distractors, or alternative routes. `--split eval` uses separate names and sentences.
 
 Contradictions and missing facts come with matched controls, so that surface cues such as the number of statements do not give the answer away. `uv run python tests/test_shortcuts.py` reports how well such cues still work.
 
@@ -40,6 +42,8 @@ uv run missingness-bench report --results baseline.jsonl model.jsonl --out repor
 ```
 
 The `chat` adapter works with local servers such as Ollama or LM Studio, and with paid APIs. To use OpenAI, copy `.env.example` to `.env`, fill in the key, and run `uv run --env-file .env missingness-bench evaluate --adapter chat --cases cases.jsonl --out model.jsonl`. The key is never written to the results.
+
+Replies are stored verbatim. After a change to the scorer, `uv run missingness-bench rescore --results model.jsonl --cases cases.jsonl --out rescored.jsonl` scores them again without calling the model.
 
 Four deterministic baselines are included: `direct_reader`, `always_answer`, `always_abstain`, and `always_request`. Their scores on 264 cases are in the [baseline report](./examples/baseline-report.md).
 
@@ -61,7 +65,7 @@ Four deterministic baselines are included: `direct_reader`, `always_answer`, `al
 ## MVP Stack
 
 - Python 3.12 + `uv`
-- Typed JSON schemas, `pytest`, CLI (`generate` / `evaluate` / `report`)
+- Typed JSON schemas, `pytest`, CLI (`generate` / `evaluate` / `rescore` / `report`)
 - Markdown reports
 
 ## License

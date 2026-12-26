@@ -27,13 +27,14 @@ missingness-bench/
   src/missingness_bench/
     schemas.py
     expr.py        # 式のホワイトリスト検証と評価
-    generators/    # 3ファミリーとペア生成
-    oracles/       # 世界の全列挙による判定
+    generators/    # 3ファミリーとペア生成、難易度つきの問題
+    oracles/       # 枝刈りしながらの全列挙による判定
     verify.py      # 生成器とOracleの照合
     adapters/
     prompt.py      # モデルに渡す指示文
     evaluator.py   # 応答の解析と1件ごとの採点
     metrics.py     # 指標の集計
+    contradictions.py  # 矛盾検知の実験の分析
     report.py
     cli.py
   configs/
@@ -75,8 +76,15 @@ missingness-bench/
 ```bash
 uv sync
 uv run missingness-bench generate --family arithmetic --seed 42 --groups 5 --out cases.jsonl
+uv run missingness-bench generate --seed 101 --groups 2 --level all --out levels.jsonl
 uv run missingness-bench evaluate --cases cases.jsonl --adapter direct_reader --out baseline.jsonl
 uv run missingness-bench evaluate --cases cases.jsonl --adapter chat \
   --base-url http://localhost:11434/v1 --model MODEL_NAME --out model.jsonl
+uv run missingness-bench generate --seed 20271 --groups 10 --level contradiction --out contradictions.jsonl
+uv run missingness-bench rescore --results model.jsonl --cases cases.jsonl --out rescored.jsonl
 uv run missingness-bench report --results baseline.jsonl model.jsonl --out report.md
 ```
+
+モデルに渡す指示文は `evaluate --prompt-version` で選ぶ（既定は 2）。`contradictions` は、プロンプト 2 と 3 の結果から[矛盾検知の実験](../planning/contradiction-design.md)の分析を作る。
+
+`rescore` はAPIを呼ばず、保存済みの応答を現在の採点器で採点し直す。正解の規則が変わった問題を使うときは、元の問題を `--original-cases` で渡す。

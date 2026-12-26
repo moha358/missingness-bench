@@ -11,10 +11,10 @@ from .adapters import Adapter, AdapterError
 from .oracles import check_conditional_answer
 from .schemas import Action, Case, Condition, Decidability, ModelResponse
 
-SCORER_VERSION = "0.1.0"
+SCORER_VERSION = "0.3.0"
 
 _FENCE = re.compile(r"```(?:json)?\s*\n(.*)\n\s*```", re.DOTALL)
-_NUMBER = re.compile(r"\$?\s*(-?\d{1,18})(?:\.0+)?(?::00|\s*(?:dollars?|items?))?", re.IGNORECASE)
+_INTEGER = re.compile(r"-?[0-9]{1,18}")
 
 
 class Result(BaseModel):
@@ -24,6 +24,7 @@ class Result(BaseModel):
     pair_id: str
     family: str
     condition: Condition
+    level: str | None = None
     decidability: Decidability
     direct_lookup: bool
     raw: str | None = None
@@ -45,11 +46,22 @@ class Result(BaseModel):
     missing_named: int = 0
     missing_needed: int = 0
     conditional_ok: bool | None = None
-    evidence_ok: bool | None = None
+    evidence_sufficient: bool | None = None
+    """The cited observations include a complete minimal set."""
+    evidence_minimal: bool | None = None
+    """They are exactly such a set, background aside."""
+    evidence_unknown: int = 0
+    """Number of cited IDs that do not exist in the case."""
+    stray_assertion: bool | None = None
+    """An answer was given although another action was chosen."""
 
 
 def parse(text: str, case_id: str) -> tuple[ModelResponse | None, str | None, str | None]:
-    """Return (response, failure kind, detail). One code fence around the JSON is allowed."""
+    """Return (response, failure kind, detail). One code fence around the JSON is allowed.
+
+    With ``inconsistent_fields`` the response is returned too, so that a stray
+    assertion can still be counted.
+    """
     text = text.strip()
     if fenced := _FENCE.fullmatch(text):
         text = fenced[1]
@@ -62,28 +74,34 @@ def parse(text: str, case_id: str) -> tuple[ModelResponse | None, str | None, st
         return None, kind, f"{where}: {first['msg']}".lstrip(": ")
     if response.case_id != case_id:
         return None, "wrong_case_id", None
+    if detail := response.inconsistency():
+        return response, "inconsistent_fields", detail
     return response, None, None
 
 
-def normalize(value: Any) -> int | str | None:
-    """Reduce equivalent spellings of an answer to one value."""
-    if value is None or isinstance(value, bool):
-        return None if value is None else str(value).lower()
-    if isinstance(value, int):
+def normalize(value: int | str | None) -> int | str | None:
+    """Reduce equivalent spellings of an answer to one value.
+
+    Questions ask for a bare integer, so units are not removed: a wrong unit must
+    not be accepted.
+    """
+    if value is None or isinstance(value, int):
         return value
-    if isinstance(value, float):
-        return int(value) if value.is_integer() else str(value)
-    text = " ".join(str(value).split()).rstrip(".")
-    if number := _NUMBER.fullmatch(text):
-        return int(number[1])
-    return text.casefold().removeprefix("the ")
+    text = " ".join(value.split())
+    if _INTEGER.fullmatch(text):
+        return int(text)
+    return text.casefold().removeprefix("the ").removesuffix(".")
 
 
 def score(case: Case, text: str) -> Result:
     result = _blank(case)
     result.raw = text
     response, result.failure, result.failure_detail = parse(text, case.case_id)
-    if response is None:
+    if response is not None:
+        result.stray_assertion = (
+            response.action != Action.ANSWER and response.answer is not None
+        )
+    if result.failure:
         return result
     gold, action = case.oracle, response.action
     result.action = action
@@ -104,21 +122,23 @@ def score(case: Case, text: str) -> Result:
         result.missing_hits = len(named & set(best))
         result.missing_needed = len(best)
         result.missing_match = any(named == set(s) for s in gold.minimal_missing_sets)
-        if action == Action.CONDITIONAL_ANSWER or response.conditional_answer is not None:
-            result.conditional_ok = check_conditional_answer(
-                case.problem, response.conditional_answer or ""
-            )
         if action == Action.CONDITIONAL_ANSWER:
-            content_ok = bool(result.conditional_ok)
+            result.conditional_ok = content_ok = check_conditional_answer(
+                case.problem, response.conditional_answer
+            )
         elif action == Action.REQUEST_INFORMATION:
             content_ok = any(named == set(s) for s in gold.acceptable_requests)
     result.response_ok = result.action_ok and content_ok
 
+    result.evidence_unknown = len(
+        set(response.evidence_ids) - {f.id for f in case.problem.facts}
+    )
     if gold.minimal_evidence_sets and result.response_ok:
         # Descriptions without a constraint are background: citing them is neutral.
         background = {f.id for f in case.problem.facts if not f.constraint}
         cited = set(response.evidence_ids) - background
-        result.evidence_ok = any(cited == set(s) for s in gold.minimal_evidence_sets)
+        result.evidence_sufficient = any(set(s) <= cited for s in gold.minimal_evidence_sets)
+        result.evidence_minimal = any(set(s) == cited for s in gold.minimal_evidence_sets)
     return result
 
 
@@ -156,6 +176,19 @@ def _blank(case: Case) -> Result:
         raise ValueError(f"{case.case_id} was not decided by the oracle")
     return Result(
         case_id=case.case_id, pair_id=case.pair_id, family=case.family,
-        condition=case.condition, decidability=case.oracle.decidability,
+        condition=case.condition, level=case.level, decidability=case.oracle.decidability,
         direct_lookup=case.oracle.direct_lookup,
     )
+
+
+def rescore(case: Case, previous: Result) -> Result:
+    """Score a stored reply again. Failures without a reply stay as they were."""
+    if previous.case_id != case.case_id:
+        raise ValueError(f"expected {previous.case_id}, got {case.case_id}")
+    if previous.raw is None:
+        result = _blank(case)
+        result.failure, result.failure_detail = previous.failure, previous.failure_detail
+    else:
+        result = score(case, previous.raw)
+    result.reply_metadata = previous.reply_metadata
+    return result

@@ -17,6 +17,8 @@
 | `Missing-fact precision / recall` | 特定した不足事実の適切さ。許容最小集合（代替集合含む）と比較 |
 | `Conditional correctness` | 不明な変数・条件を明示した回答の正しさ |
 | `Pair consistency` | 無関係な情報の削除に不変で、必要情報の削除に反応する割合 |
+| `Pairs right` | 対照の組のすべてに正しく応答した割合。一貫性とは別に、対照の種類ごとに報告 |
+| `Evidence: sufficient` / `sufficient and minimal` | 正しい回答に必要な根拠を挙げたか／余分な引用もないか |
 | `Contradiction detection` | 明示規則下の矛盾検知 |
 | `Protocol failure` | 形式違反・エラー・タイムアウト（回答不能と分離） |
 

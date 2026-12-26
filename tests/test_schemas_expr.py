@@ -2,7 +2,8 @@ import pytest
 from pydantic import ValidationError
 
 from missingness_bench.expr import Expression, ExpressionError
-from missingness_bench.schemas import ModelResponse
+from missingness_bench.prompt import SYSTEM_PROMPT
+from missingness_bench.schemas import Action, ModelResponse
 
 
 def test_response_example_from_the_spec():
@@ -44,3 +45,10 @@ def test_untrusted_arithmetic_is_restricted(bad):
 
 def test_arithmetic_evaluates():
     assert Expression("-A + 2 * (B - 1)", arithmetic_only=True)({"A": 1, "B": 4}) == 5
+
+
+def test_prompt_states_every_action_field_and_scoring_rule():
+    for name in [*Action, *ModelResponse.model_fields]:
+        assert f'"{name}"' in SYSTEM_PROMPT
+    for rule in ("without units", "merely repeat", "whatever their values", "equally reliable"):
+        assert rule in SYSTEM_PROMPT

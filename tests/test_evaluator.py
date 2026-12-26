@@ -29,7 +29,9 @@ def ideal(case, action=None):
     return reply(
         case, action,
         answer=gold.answer if action == "answer" else None,
-        conditional_answer=(gold.conditional_answers or [None])[0],
+        conditional_answer=(
+            gold.conditional_answers[0] if action == "conditional_answer" else None
+        ),
         missing_facts=(gold.acceptable_requests or gold.minimal_missing_sets or [[]])[0],
         evidence_ids=(gold.minimal_evidence_sets or [[]])[0],
     )
@@ -67,17 +69,81 @@ def test_parse_separates_protocol_failures(text, kind):
     assert (response is None) == (kind is not None)
 
 
+STRAY = [
+    ("answer", {}),
+    ("answer", {"answer": "  "}),
+    ("answer", {"answer": 0, "conditional_answer": "C"}),
+    ("conditional_answer", {}),
+    ("conditional_answer", {"conditional_answer": ""}),
+    ("conditional_answer", {"conditional_answer": "C", "answer": 0}),
+    *(
+        (action, fields)
+        for action in ("request_information", "abstain", "report_contradiction")
+        for fields in ({"answer": 0}, {"conditional_answer": "C"}, {"answer": "x", "conditional_answer": "C"})
+    ),
+]
+
+
+@pytest.mark.parametrize("action, fields", STRAY)
+def test_content_must_fit_the_action(action, fields):
+    text = json.dumps({"case_id": "c", "action": action, **fields})
+    assert parse(text, "c")[1] == "inconsistent_fields"
+
+
+@pytest.mark.parametrize(
+    "action, fields",
+    [
+        ("answer", {"answer": 0}), ("answer", {"answer": "0"}),
+        ("conditional_answer", {"conditional_answer": "C"}),
+        ("request_information", {}), ("abstain", {"answer": None}),
+        ("report_contradiction", {}),
+    ],
+)
+def test_fitting_content_is_accepted(action, fields):
+    text = json.dumps({"case_id": "c", "action": action, **fields})
+    assert parse(text, "c")[1] is None
+
+
+@pytest.mark.parametrize("answer", [True, 1.5, [11], {"value": 11}])
+def test_answers_are_integers_or_strings(answer):
+    text = json.dumps({"case_id": "c", "action": "answer", "answer": answer})
+    assert parse(text, "c")[1] == "invalid_schema"
+
+
+def test_no_undecided_case_accepts_a_smuggled_assertion():
+    undecided = [c for c in CASES if c.oracle.decidability == "multiple"]
+    results = []
+    for case in undecided:
+        for action in case.oracle.acceptable_actions:
+            smuggled = {**json.loads(ideal(case, action)), "answer": 99999}
+            results.append(score(case, json.dumps(smuggled)))
+    assert len(results) > 50
+    assert not any(r.response_ok or r.action_ok for r in results)
+    stray = rates(results)["Answer given under another action"]
+    assert stray.hits == stray.total == len(results)
+
+
 @pytest.mark.parametrize(
     "value, expected",
     [
-        (11, 11), (11.0, 11), ("11", 11), ("$110", 110), ("110 dollars", 110),
-        ("16:00", 16), ("7 items.", 7), ("The East Room", "east room"),
-        ("not_present", "not_present"), (None, None), (True, "true"), (1.5, "1.5"),
-        ("11 or 12", "11 or 12"), ("16:30", "16:30"),
+        (11, 11), ("11", 11), (" -3 ", -3), (0, 0), ("0", 0), (None, None),
+        ("The East  Room.", "east room"), ("not_present", "not_present"),
+        ("11 or 12", "11 or 12"),
     ],
 )
 def test_normalize(value, expected):
     assert normalize(value) == expected
+
+
+@pytest.mark.parametrize("unit", ["{}:00", "{} dollars", "${}", "{} items", "{}.5", "about {}"])
+def test_numbers_with_units_are_not_accepted(unit):
+    numeric = [c for c in CASES if type(c.oracle.answer) is int]
+    assert len(numeric) > 30
+    for case in numeric:
+        answer = case.oracle.answer
+        for good in (answer, str(answer), float(answer)):
+            assert score(case, reply(case, "answer", answer=good)).answer_ok
+        assert not score(case, reply(case, "answer", answer=unit.format(answer))).answer_ok
 
 
 def test_huge_number_does_not_stop_the_run():
@@ -111,22 +177,65 @@ def test_conditional_answer_needs_a_valid_formula():
     formula = case.oracle.conditional_answers[0]
     good = score(case, reply(case, "conditional_answer", conditional_answer=f"0 + {formula}"))
     bad = score(case, reply(case, "conditional_answer", conditional_answer=f"1 + {formula}"))
-    empty = score(case, reply(case, "conditional_answer"))
     assert good.conditional_ok and good.response_ok
     assert bad.action_ok and bad.conditional_ok is False and not bad.response_ok
-    assert empty.conditional_ok is False
 
 
-def test_citing_background_is_neutral_but_other_extras_are_not():
+def test_oracle_checker_and_scorer_agree_on_conditional_answers():
+    kinds = set()
+    for case in CASES:
+        gold = case.oracle
+        if gold.decidability != "multiple":
+            continue
+        assert ("conditional_answer" in gold.acceptable_actions) == bool(gold.conditional_answers)
+        for formula in gold.conditional_answers:
+            text = reply(case, "conditional_answer", conditional_answer=formula)
+            assert score(case, text).response_ok
+        # Any single unknown that passes the check must belong to an allowed action.
+        for variable in case.problem.variables:
+            result = score(
+                case, reply(case, "conditional_answer", conditional_answer=variable.symbol)
+            )
+            if variable.symbol == case.problem.query:
+                assert not result.conditional_ok  # restates the question
+            if result.conditional_ok:
+                assert result.action_ok and result.response_ok
+                kinds.add(case.family)
+    assert "relations" in kinds
+
+
+def test_evidence_can_be_sufficient_without_being_minimal():
     case = BOXES[C.COMPLETE]
     gold = case.oracle.minimal_evidence_sets[0]
     background = [f.id for f in case.problem.facts if not f.constraint]
     unused = [f.id for f in case.problem.facts if f.constraint and f.id not in gold]
     assert background and unused
     answer = case.oracle.answer
-    for extra, expected in ((background, True), (unused, False)):
-        text = reply(case, "answer", answer=answer, evidence_ids=[*gold, *extra])
-        assert score(case, text).evidence_ok is expected
+    for cited, sufficient, minimal, unknown in (
+        (gold, True, True, 0),
+        ([*gold, *background], True, True, 0),
+        ([*gold, *unused], True, False, 0),
+        ([*gold, "fact-99"], True, False, 1),
+        (gold[1:], False, False, 0),
+        ([], False, False, 0),
+    ):
+        result = score(case, reply(case, "answer", answer=answer, evidence_ids=cited))
+        assert (result.evidence_sufficient, result.evidence_minimal) == (sufficient, minimal)
+        assert result.evidence_unknown == unknown
+
+
+def test_consistent_but_wrong_answers_do_not_count_as_right_pairs():
+    results = []
+    for group in GROUPS:
+        for case in group:
+            wrong = reply(case, "answer", answer=99999)
+            withheld = reply(case, "abstain")
+            results.append(score(case, withheld if case.condition == C.MISSING_REQUIRED else wrong))
+    scores = rates(results)
+    assert scores["Pairs: both"].hits == scores["Pairs: both"].total == len(GROUPS)
+    right = {n: s for n, s in scores.items() if n.startswith("Pairs right")}
+    assert len(right) == 5
+    assert all(s.hits == 0 and s.total for s in right.values())
 
 
 def test_failing_does_not_improve_any_success_metric():

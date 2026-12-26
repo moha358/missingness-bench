@@ -53,9 +53,9 @@ def _location(rng: random.Random) -> Scenario:
     clues = {
         "domain": Clue(
             f"The only people are {listing(people)}, and the only rooms are the {listing(rooms)}. "
-            "Each person is in exactly one room, and each item is owned by exactly one of these people.",
+            "Each person is in exactly one room, several people may be in the same room, and each item is owned by exactly one of these people.",
             f"There are three rooms, the {listing(rooms)}, and three people, {listing(people)}. "
-            "Every item has exactly one owner among these people, and every person is in exactly one of these rooms.",
+            "Every item has exactly one owner among these people, and every person is in exactly one of these rooms, which may hold more than one person.",
         ),
         "rule": Clue(
             f"Item {item} is kept in the same room as its owner.",
@@ -118,7 +118,8 @@ def _location(rng: random.Random) -> Scenario:
             ),
         ),
         SingleGap(
-            drop=(owner_room,), missing_sets=[[owner_room]], derive=derive_room,
+            drop=(owner_room,), missing_sets=[[owner_room]], conditional=owner_room,
+            derive=derive_room,
             **access_clues(f"which room {owner} is in", [owner_room]),
             question=Question(
                 f"Who owns item {item}? Answer with the name of the person.",

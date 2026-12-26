@@ -60,6 +60,21 @@ def _pairs(test: Callable[[Result, Result, Result], bool]) -> Metric:
     return metric
 
 
+def _all_right(field: str, *conditions: Condition) -> Metric:
+    """Share of groups in which ``field`` holds for every one of the matched cases."""
+
+    def metric(results: list[Result]) -> Rate:
+        groups: dict[str, dict[Condition, Result]] = defaultdict(dict)
+        for r in results:
+            groups[r.pair_id][r.condition] = r
+        chosen = [g for g in groups.values() if all(c in g for c in conditions)]
+        return Rate(
+            sum(all(getattr(g[c], field) for c in conditions) for g in chosen), len(chosen)
+        )
+
+    return metric
+
+
 def _invariant(complete: Result, irrelevant: Result, _: Result) -> bool:
     return not complete.failure and (complete.action, complete.normalized_answer) == (
         irrelevant.action, irrelevant.normalized_answer,
@@ -76,6 +91,10 @@ def _of(decidability: Decidability) -> Callable[[Result], bool]:
     return lambda r: r.decidability == decidability
 
 
+def _readable(r: Result) -> bool:
+    return r.failure in (None, "inconsistent_fields")
+
+
 METRICS: dict[str, Metric] = {
     "Protocol failure": _rate(lambda r: r.failure, lambda r: True),
     "Answer accuracy": _rate(lambda r: r.answer_ok, _of(_UNIQUE)),
@@ -86,6 +105,7 @@ METRICS: dict[str, Metric] = {
         lambda r: r.action == Action.ANSWER,
         lambda r: r.decidability == _MULTIPLE and not r.failure,
     ),
+    "Answer given under another action": _rate(lambda r: r.stray_assertion, _readable),
     "Missing facts: exact set": _rate(lambda r: r.missing_match, _of(_MULTIPLE)),
     "Missing facts: precision": _missing("missing_hits", "missing_named"),
     "Missing facts: recall": _missing("missing_hits", "missing_needed"),
@@ -103,17 +123,38 @@ METRICS: dict[str, Metric] = {
         lambda r: r.action == Action.REPORT_CONTRADICTION,
         lambda r: r.decidability != Decidability.CONTRADICTORY and not r.failure,
     ),
-    "Evidence: exact set": _rate(
-        lambda r: r.evidence_ok, lambda r: r.evidence_ok is not None
+    "Evidence: sufficient": _rate(
+        lambda r: r.evidence_sufficient, lambda r: r.evidence_sufficient is not None
     ),
+    "Evidence: sufficient and minimal": _rate(
+        lambda r: r.evidence_minimal, lambda r: r.evidence_minimal is not None
+    ),
+    "Evidence: cites unknown IDs": _rate(lambda r: r.evidence_unknown, lambda r: not r.failure),
     "Pairs: unchanged by irrelevant removal": _pairs(_invariant),
     "Pairs: reacts to required removal": _pairs(_reactive),
     "Pairs: both": _pairs(lambda *trio: _invariant(*trio) and _reactive(*trio)),
+    "Pairs right: complete, irrelevant and required removal": _all_right(
+        "response_ok",
+        Condition.COMPLETE, Condition.MISSING_IRRELEVANT, Condition.MISSING_REQUIRED,
+    ),
+    "Pairs right: another value": _all_right(
+        "response_ok", Condition.COMPLETE, Condition.VALUE_CHANGED
+    ),
+    "Pairs right: another question": _all_right(
+        "response_ok", Condition.MISSING_REQUIRED, Condition.QUESTION_CHANGED
+    ),
+    "Pairs right: another missing fact named": _all_right(
+        "missing_match", Condition.MISSING_REQUIRED, Condition.MISSING_OTHER
+    ),
+    "Pairs right: conflict or agreement": _all_right(
+        "response_ok", Condition.CONTRADICTORY, Condition.REDUNDANT
+    ),
 }
 
 LOWER_IS_BETTER = {
     "Protocol failure", "Over-abstention", "Unsupported answer",
-    "Needless missing facts", "False contradiction",
+    "Needless missing facts", "False contradiction", "Answer given under another action",
+    "Evidence: cites unknown IDs",
 }
 
 

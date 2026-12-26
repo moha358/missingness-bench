@@ -16,4 +16,9 @@
 | D-0010 | 2026-12-26 | MVP評価スキーマを確定：`action` 5種、`Pydantic v2`、`explanation` 任意、`ast` ベースの軽量式同値判定、`confidence` と `confidence_source` の分離 | Accepted | [ADR-0002](../docs/architecture/decisions/0002-evaluation-schema.md) |
 | D-0011 | 2026-12-26 | Stage 1 の生成・Oracle規則：有限世界の全列挙、生成器との照合、許容行動の決め方、`"not_present"` | Accepted | [ADR-0003](../docs/architecture/decisions/0003-stage1-generation-and-oracle.md) |
 | D-0012 | 2026-12-26 | モデルに提示する文章（観測・問い・カタログ）は英語とする（ユーザー指示） | Accepted | [ADR-0003](../docs/architecture/decisions/0003-stage1-generation-and-oracle.md) §9 |
-| D-0013 | 2026-12-26 | Stage 2 の採点規則：指標の分母、欠損認識・行動・内容の分離、形式の扱い、OpenAI互換接続、Markdownレポート | Proposed（確認待ち） | [ADR-0004](../docs/architecture/decisions/0004-evaluation-and-scoring.md) |
+| D-0013 | 2026-12-26 | Stage 2 の採点規則：指標の分母、欠損認識・行動・内容の分離、形式の扱い、OpenAI互換接続、Markdownレポート | Proposed（D-0014 の項目以外は確認待ち） | [ADR-0004](../docs/architecture/decisions/0004-evaluation-and-scoring.md) |
+| D-0014 | 2026-12-26 | 行動と矛盾する回答欄は形式違反とし、数値は単位なしの整数だけを認める。根拠の十分性と最小性、ペアの一貫性と正しさは分けて報告する | Accepted | [ADR-0004](../docs/architecture/decisions/0004-evaluation-and-scoring.md) §3〜5・8 |
+| D-0015 | 2026-12-26 | 整数以外の答えにも、未知の事実1つによる条件付き回答を認める。問われた事実の言い直しは認めない（D-0011 の一部を改定） | Accepted | [ADR-0003](../docs/architecture/decisions/0003-stage1-generation-and-oracle.md) §3 |
+| D-0016 | 2026-12-26 | 難易度は4軸を1つずつ変え、開発用と評価用で固有名・文型・シードを分ける。Oracleは枝刈りしながら全世界を調べる | Accepted | [ADR-0005](../docs/architecture/decisions/0005-difficulty-levels.md) |
+| D-0017 | 2026-12-26 | 条件式の `5P` は掛け算として認める。関係の問題文に、同室がありうることを明記する | Accepted | [ADR-0003](../docs/architecture/decisions/0003-stage1-generation-and-oracle.md) §3 |
+| D-0018 | 2026-12-26 | 矛盾検知の実験を、比較の方法と判定基準を実行前に決めたうえで、プロンプト 2 と 3 の両方で行う | Accepted（実施済み） | [設計と結果](../docs/planning/contradiction-design.md) |

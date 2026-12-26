@@ -4,10 +4,13 @@ Sources: the box table in absence-bench-v0.1.md section 4.3 and the shipping
 example in docs/research/research-vision.md, plus cases for the other axes.
 """
 
+import random
+from itertools import combinations, product
+
 import pytest
 
 from missingness_bench import NOT_PRESENT
-from missingness_bench.expr import ExpressionError
+from missingness_bench.expr import Expression, ExpressionError
 from missingness_bench.oracles import check_conditional_answer, solve
 from missingness_bench.schemas import Fact, Problem, Variable
 
@@ -124,7 +127,7 @@ def test_access_changes_the_acceptable_actions(access, actions, requests):
 TOTAL = problem(BOXES, BOX_FACTS, "A + B + C")
 
 
-@pytest.mark.parametrize("formula", ["9 + C", "C + 3 * 3", "C - -9", "2 * C + 9 - C"])
+@pytest.mark.parametrize("formula", ["9 + C", "C + 3 * 3", "C - -9", "2 * C + 9 - C", "2C + 9 - C", "9+1C"])
 def test_equivalent_formulas_are_accepted(formula):
     assert check_conditional_answer(TOTAL, formula)
 
@@ -134,6 +137,7 @@ def test_equivalent_formulas_are_accepted(formula):
     [
         "10 + C",  # wrong
         "A + B + C",  # restates the question although A and B are known
+        "3C + 9", "9 + 1e1", "9 + 1(C)", "9 + C1",
         "9", "9 + C - D", "9 + C ** 1", "not a formula", "",
     ],
 )
@@ -187,6 +191,20 @@ def test_text_values_have_no_formula():
     assert solve(lookup).conditional_answers == []
 
 
+def test_text_can_be_answered_through_another_unknown():
+    rooms = ["East Room", "West Room"]
+    domains = {"owner_room": rooms, "location": rooms}
+    kept = problem(domains, ["location == owner_room"], "location", hidden=["location"])
+    result = solve(kept)
+    assert result.conditional_answers == ["owner_room"]
+    assert "conditional_answer" in result.acceptable_actions
+    assert check_conditional_answer(kept, "owner_room")
+    # Asked for the owner's room itself, the same symbol only repeats the question.
+    lookup = problem(domains, ["location == owner_room"], "owner_room", hidden=["location"])
+    assert solve(lookup).conditional_answers == []
+    assert not check_conditional_answer(lookup, "owner_room")
+
+
 def test_access_status_axis():
     result = solve(problem(BOXES, BOX_FACTS, "C", access={"C": "requestable"}))
     assert result.access_status == {
@@ -201,7 +219,7 @@ def test_hidden_variables_cannot_be_requested():
 
 
 def test_oracle_admits_its_limit():
-    result = solve(problem(BOXES, BOX_FACTS, "A"), max_worlds=100)
+    result = solve(problem(BOXES, [], "A"), max_worlds=100)
     assert result.decidability == "oracle_limit"
     assert result.acceptable_actions == []
 
@@ -209,3 +227,46 @@ def test_oracle_admits_its_limit():
 def test_unknown_symbol_is_an_error_not_a_verdict():
     with pytest.raises(ExpressionError):
         solve(problem(BOXES, ["Q == 1"], "A"))
+
+
+def brute_force(p):
+    """W(E) and the minimal evidence straight from the definitions, without any pruning."""
+    names = [v.symbol for v in p.variables]
+    every = [dict(zip(names, x)) for x in product(*(v.domain for v in p.variables))]
+    rules = [Expression(f.constraint) for f in p.facts]
+    query = Expression(p.query)
+
+    def answers(group):
+        return {query(w) for w in every if all(rules[i](w) for i in group)}
+
+    everything = answers(range(len(rules)))
+    target = min(len(everything), 2)
+    minimal = []
+    if target < 2:
+        for size in range(len(rules) + 1):
+            for group in combinations(range(len(rules)), size):
+                if not any(set(m) <= set(group) for m in minimal) and len(answers(group)) == target:
+                    minimal.append(group)
+    verdict = ["contradictory", "unique", "multiple"][target]
+    return verdict, [[f"f{i + 1}" for i in group] for group in minimal]
+
+
+def test_search_agrees_with_brute_force():
+    rng = random.Random(0)
+    templates = [
+        "{x} == {n}", "{x} == {y}", "{x} + {y} == {n}", "{x} != {y}", "{x} * {y} == {n}",
+        "({x} != {n} or {y} == {n})", "{x} > {n}",
+    ]
+    seen = set()
+    for _ in range(600):
+        names = "abcde"[: rng.randint(2, 5)]
+        constraints = []
+        for _ in range(rng.randint(1, 5)):
+            x, y = rng.sample(names, 2)
+            constraints.append(rng.choice(templates).format(x=x, y=y, n=rng.randint(0, 4)))
+        p = problem({n: range(rng.randint(2, 4)) for n in names}, constraints,
+                    " + ".join(rng.sample(names, 2)))
+        result = solve(p)
+        assert (result.decidability, result.minimal_evidence_sets) == brute_force(p)
+        seen.add(result.decidability)
+    assert len(seen) == 3

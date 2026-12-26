@@ -21,7 +21,8 @@ Missingness Bench のドキュメント索引です。原典企画書 [absence-b
 - [architecture/decisions/0001-mvp-foundation.md](./architecture/decisions/0001-mvp-foundation.md) — ADR-0001: MVPの技術基盤と設計原則
 - [architecture/decisions/0002-evaluation-schema.md](./architecture/decisions/0002-evaluation-schema.md) — ADR-0002: 評価スキーマ・`Pydantic v2`・軽量式同値判定
 - [architecture/decisions/0003-stage1-generation-and-oracle.md](./architecture/decisions/0003-stage1-generation-and-oracle.md) — ADR-0003: 生成器とOracleの照合・許容行動・モデルへの提示内容
-- [architecture/decisions/0004-evaluation-and-scoring.md](./architecture/decisions/0004-evaluation-and-scoring.md) — ADR-0004: 採点規則・指標の分母・モデル接続（確認待ち）
+- [architecture/decisions/0004-evaluation-and-scoring.md](./architecture/decisions/0004-evaluation-and-scoring.md) — ADR-0004: 採点規則・指標の分母・モデル接続（一部確認待ち）
+- [architecture/decisions/0005-difficulty-levels.md](./architecture/decisions/0005-difficulty-levels.md) — ADR-0005: 難易度の軸・データ分割・Oracleの探索方式
 
 ## Planning（計画・制約）
 
@@ -29,6 +30,8 @@ Missingness Bench のドキュメント索引です。原典企画書 [absence-b
 - [planning/stage1-review.md](./planning/stage1-review.md) — Stage 1 の評価、2,800ケースの再現手順、改善案と回帰テスト候補
 - [planning/stage2-implementation-review.md](./planning/stage2-implementation-review.md) — 採点器の誤受理、再現手順、修正後の確認項目
 - [planning/stage2-review.md](./planning/stage2-review.md) — Stage 2 試行評価の所見と改善案
+- [planning/difficulty-levels.md](./planning/difficulty-levels.md) — 難易度の段階の設計と、774件の試行結果
+- [planning/contradiction-design.md](./planning/contradiction-design.md) — 矛盾の見落としを調べた実験の設計と結果
 - [planning/limitations.md](./planning/limitations.md) — 既知の制約・非主張・過大解釈を防ぐガイドライン
 
 ## Publication（公開・発信）

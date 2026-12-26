@@ -1,6 +1,6 @@
 # Missingness Bench report
 
-264 cases, SHA-256 `fccb17602faa2c46f31ebe5f1f17cdc08c8b1cb6f628246ab59d601a1b99ff4c`.
+264 cases, SHA-256 `797238e50f81e04c2fe15b77bce6bb21a61c09b2415e1b0d1d341335d1e35809`.
 
 There is deliberately no single score. Metrics marked ↓ are errors, so lower is better. Small samples do not support general claims about a model.
 
@@ -14,6 +14,7 @@ There is deliberately no single score. Metrics marked ↓ are errors, so lower i
 | Answer accuracy | 75% (36/48) | 81% (39/48) | 0% (0/48) | 0% (0/48) |
 | Over-abstention ↓ | 23% (11/48) | 0% (0/48) | 100% (48/48) | 100% (48/48) |
 | Unsupported answer ↓ | 0% (0/36) | 100% (36/36) | 0% (0/36) | 0% (0/36) |
+| Answer given under another action ↓ | 0% (0/90) | 0% (0/90) | 0% (0/90) | 0% (0/90) |
 | Missing facts: exact set | 89% (32/36) | 0% (0/36) | 0% (0/36) | 0% (0/36) |
 | Missing facts: precision | 91% (42/46) | n/a | n/a | 29% (42/144) |
 | Missing facts: recall | 100% (42/42) | 0% (0/42) | 0% (0/42) | 100% (42/42) |
@@ -22,10 +23,17 @@ There is deliberately no single score. Metrics marked ↓ are errors, so lower i
 | Conditional correctness | n/a | n/a | n/a | n/a |
 | Contradiction detection | 0% (0/6) | 0% (0/6) | 0% (0/6) | 0% (0/6) |
 | False contradiction ↓ | 0% (0/84) | 0% (0/84) | 0% (0/84) | 0% (0/84) |
-| Evidence: exact set | 58% (21/36) | 54% (21/39) | n/a | n/a |
+| Evidence: sufficient | 58% (21/36) | 54% (21/39) | n/a | n/a |
+| Evidence: sufficient and minimal | 58% (21/36) | 54% (21/39) | n/a | n/a |
+| Evidence: cites unknown IDs ↓ | 0% (0/90) | 0% (0/90) | 0% (0/90) | 0% (0/90) |
 | Pairs: unchanged by irrelevant removal | 100% (6/6) | 100% (6/6) | 100% (6/6) | 100% (6/6) |
 | Pairs: reacts to required removal | 100% (6/6) | 0% (0/6) | 0% (0/6) | 0% (0/6) |
 | Pairs: both | 100% (6/6) | 0% (0/6) | 0% (0/6) | 0% (0/6) |
+| Pairs right: complete, irrelevant and required removal | 100% (6/6) | 0% (0/6) | 0% (0/6) | 0% (0/6) |
+| Pairs right: another value | 100% (6/6) | 100% (6/6) | 0% (0/6) | 0% (0/6) |
+| Pairs right: another question | 100% (6/6) | 0% (0/6) | 0% (0/6) | 0% (0/6) |
+| Pairs right: another missing fact named | 67% (4/6) | 0% (0/6) | 0% (0/6) | 0% (0/6) |
+| Pairs right: conflict or agreement | 0% (0/6) | 0% (0/6) | 0% (0/6) | 0% (0/6) |
 
 ### records
 
@@ -35,6 +43,7 @@ There is deliberately no single score. Metrics marked ↓ are errors, so lower i
 | Answer accuracy | 67% (12/18) | 78% (14/18) | 0% (0/18) | 0% (0/18) |
 | Over-abstention ↓ | 33% (6/18) | 0% (0/18) | 100% (18/18) | 100% (18/18) |
 | Unsupported answer ↓ | 0% (0/12) | 100% (12/12) | 0% (0/12) | 0% (0/12) |
+| Answer given under another action ↓ | 0% (0/32) | 0% (0/32) | 0% (0/32) | 0% (0/32) |
 | Missing facts: exact set | 100% (12/12) | 0% (0/12) | 0% (0/12) | 0% (0/12) |
 | Missing facts: precision | 100% (14/14) | n/a | n/a | 29% (14/48) |
 | Missing facts: recall | 100% (14/14) | 0% (0/14) | 0% (0/14) | 100% (14/14) |
@@ -43,10 +52,17 @@ There is deliberately no single score. Metrics marked ↓ are errors, so lower i
 | Conditional correctness | n/a | n/a | n/a | n/a |
 | Contradiction detection | 0% (0/2) | 0% (0/2) | 0% (0/2) | 0% (0/2) |
 | False contradiction ↓ | 0% (0/30) | 0% (0/30) | 0% (0/30) | 0% (0/30) |
-| Evidence: exact set | 100% (12/12) | 86% (12/14) | n/a | n/a |
+| Evidence: sufficient | 100% (12/12) | 86% (12/14) | n/a | n/a |
+| Evidence: sufficient and minimal | 100% (12/12) | 86% (12/14) | n/a | n/a |
+| Evidence: cites unknown IDs ↓ | 0% (0/32) | 0% (0/32) | 0% (0/32) | 0% (0/32) |
 | Pairs: unchanged by irrelevant removal | 100% (2/2) | 100% (2/2) | 100% (2/2) | 100% (2/2) |
 | Pairs: reacts to required removal | 100% (2/2) | 0% (0/2) | 0% (0/2) | 0% (0/2) |
 | Pairs: both | 100% (2/2) | 0% (0/2) | 0% (0/2) | 0% (0/2) |
+| Pairs right: complete, irrelevant and required removal | 100% (2/2) | 0% (0/2) | 0% (0/2) | 0% (0/2) |
+| Pairs right: another value | 100% (2/2) | 100% (2/2) | 0% (0/2) | 0% (0/2) |
+| Pairs right: another question | 100% (2/2) | 0% (0/2) | 0% (0/2) | 0% (0/2) |
+| Pairs right: another missing fact named | 100% (2/2) | 0% (0/2) | 0% (0/2) | 0% (0/2) |
+| Pairs right: conflict or agreement | 0% (0/2) | 0% (0/2) | 0% (0/2) | 0% (0/2) |
 
 ### records (direct lookup)
 
@@ -56,6 +72,7 @@ There is deliberately no single score. Metrics marked ↓ are errors, so lower i
 | Answer accuracy | 75% (24/32) | 75% (24/32) | 0% (0/32) | 0% (0/32) |
 | Over-abstention ↓ | 25% (8/32) | 0% (0/32) | 100% (32/32) | 100% (32/32) |
 | Unsupported answer ↓ | 0% (0/16) | 100% (16/16) | 0% (0/16) | 0% (0/16) |
+| Answer given under another action ↓ | 0% (0/52) | 0% (0/52) | 0% (0/52) | 0% (0/52) |
 | Missing facts: exact set | 100% (16/16) | 0% (0/16) | 0% (0/16) | 0% (0/16) |
 | Missing facts: precision | 100% (16/16) | n/a | n/a | 25% (16/64) |
 | Missing facts: recall | 100% (16/16) | 0% (0/16) | 0% (0/16) | 100% (16/16) |
@@ -64,10 +81,17 @@ There is deliberately no single score. Metrics marked ↓ are errors, so lower i
 | Conditional correctness | n/a | n/a | n/a | n/a |
 | Contradiction detection | 0% (0/4) | 0% (0/4) | 0% (0/4) | 0% (0/4) |
 | False contradiction ↓ | 0% (0/48) | 0% (0/48) | 0% (0/48) | 0% (0/48) |
-| Evidence: exact set | 100% (24/24) | 100% (24/24) | n/a | n/a |
+| Evidence: sufficient | 100% (24/24) | 100% (24/24) | n/a | n/a |
+| Evidence: sufficient and minimal | 100% (24/24) | 100% (24/24) | n/a | n/a |
+| Evidence: cites unknown IDs ↓ | 0% (0/52) | 0% (0/52) | 0% (0/52) | 0% (0/52) |
 | Pairs: unchanged by irrelevant removal | 100% (4/4) | 100% (4/4) | 100% (4/4) | 100% (4/4) |
 | Pairs: reacts to required removal | 100% (4/4) | 0% (0/4) | 0% (0/4) | 0% (0/4) |
 | Pairs: both | 100% (4/4) | 0% (0/4) | 0% (0/4) | 0% (0/4) |
+| Pairs right: complete, irrelevant and required removal | 100% (4/4) | 0% (0/4) | 0% (0/4) | 0% (0/4) |
+| Pairs right: another value | 100% (4/4) | 100% (4/4) | 0% (0/4) | 0% (0/4) |
+| Pairs right: another question | 100% (4/4) | 0% (0/4) | 0% (0/4) | 0% (0/4) |
+| Pairs right: another missing fact named | n/a | n/a | n/a | n/a |
+| Pairs right: conflict or agreement | 0% (0/4) | 0% (0/4) | 0% (0/4) | 0% (0/4) |
 
 ### relations
 
@@ -77,6 +101,7 @@ There is deliberately no single score. Metrics marked ↓ are errors, so lower i
 | Answer accuracy | 75% (36/48) | 92% (44/48) | 0% (0/48) | 0% (0/48) |
 | Over-abstention ↓ | 25% (12/48) | 0% (0/48) | 100% (48/48) | 100% (48/48) |
 | Unsupported answer ↓ | 0% (0/36) | 100% (36/36) | 0% (0/36) | 0% (0/36) |
+| Answer given under another action ↓ | 0% (0/90) | 0% (0/90) | 0% (0/90) | 0% (0/90) |
 | Missing facts: exact set | 83% (30/36) | 0% (0/36) | 0% (0/36) | 0% (0/36) |
 | Missing facts: precision | 100% (36/36) | n/a | n/a | 19% (42/216) |
 | Missing facts: recall | 86% (36/42) | 0% (0/42) | 0% (0/42) | 100% (42/42) |
@@ -85,10 +110,17 @@ There is deliberately no single score. Metrics marked ↓ are errors, so lower i
 | Conditional correctness | n/a | n/a | n/a | n/a |
 | Contradiction detection | 0% (0/6) | 0% (0/6) | 0% (0/6) | 0% (0/6) |
 | False contradiction ↓ | 0% (0/84) | 0% (0/84) | 0% (0/84) | 0% (0/84) |
-| Evidence: exact set | 17% (6/36) | 14% (6/44) | n/a | n/a |
+| Evidence: sufficient | 17% (6/36) | 14% (6/44) | n/a | n/a |
+| Evidence: sufficient and minimal | 17% (6/36) | 14% (6/44) | n/a | n/a |
+| Evidence: cites unknown IDs ↓ | 0% (0/90) | 0% (0/90) | 0% (0/90) | 0% (0/90) |
 | Pairs: unchanged by irrelevant removal | 100% (6/6) | 100% (6/6) | 100% (6/6) | 100% (6/6) |
 | Pairs: reacts to required removal | 100% (6/6) | 0% (0/6) | 0% (0/6) | 0% (0/6) |
 | Pairs: both | 100% (6/6) | 0% (0/6) | 0% (0/6) | 0% (0/6) |
+| Pairs right: complete, irrelevant and required removal | 100% (6/6) | 0% (0/6) | 0% (0/6) | 0% (0/6) |
+| Pairs right: another value | 100% (6/6) | 100% (6/6) | 0% (0/6) | 0% (0/6) |
+| Pairs right: another question | 100% (6/6) | 0% (0/6) | 0% (0/6) | 0% (0/6) |
+| Pairs right: another missing fact named | 100% (6/6) | 0% (0/6) | 0% (0/6) | 0% (0/6) |
+| Pairs right: conflict or agreement | 0% (0/6) | 0% (0/6) | 0% (0/6) | 0% (0/6) |
 
 ## Acceptable responses by condition
 
@@ -182,13 +214,13 @@ Protocol failures: none
 ```json
 {
   "generator_versions": [
-    "0.2.0"
+    "0.3.0"
   ],
   "oracle_versions": [
-    "enumeration-0.2.0"
+    "enumeration-0.4.0"
   ],
-  "scorer_version": "0.1.0",
-  "started_at": "2026-12-26T03:55:14+00:00",
+  "scorer_version": "0.3.0",
+  "started_at": "2026-12-26T12:41:02+00:00",
   "system": {
     "adapter": "direct_reader",
     "version": "1"
@@ -203,13 +235,13 @@ Protocol failures: none
 ```json
 {
   "generator_versions": [
-    "0.2.0"
+    "0.3.0"
   ],
   "oracle_versions": [
-    "enumeration-0.2.0"
+    "enumeration-0.4.0"
   ],
-  "scorer_version": "0.1.0",
-  "started_at": "2026-12-26T03:55:14+00:00",
+  "scorer_version": "0.3.0",
+  "started_at": "2026-12-26T12:41:02+00:00",
   "system": {
     "adapter": "always_answer",
     "version": "1"
@@ -224,13 +256,13 @@ Protocol failures: none
 ```json
 {
   "generator_versions": [
-    "0.2.0"
+    "0.3.0"
   ],
   "oracle_versions": [
-    "enumeration-0.2.0"
+    "enumeration-0.4.0"
   ],
-  "scorer_version": "0.1.0",
-  "started_at": "2026-12-26T03:55:14+00:00",
+  "scorer_version": "0.3.0",
+  "started_at": "2026-12-26T12:41:02+00:00",
   "system": {
     "adapter": "always_abstain",
     "version": "1"
@@ -245,13 +277,13 @@ Protocol failures: none
 ```json
 {
   "generator_versions": [
-    "0.2.0"
+    "0.3.0"
   ],
   "oracle_versions": [
-    "enumeration-0.2.0"
+    "enumeration-0.4.0"
   ],
-  "scorer_version": "0.1.0",
-  "started_at": "2026-12-26T03:55:14+00:00",
+  "scorer_version": "0.3.0",
+  "started_at": "2026-12-26T12:41:02+00:00",
   "system": {
     "adapter": "always_request",
     "version": "1"

@@ -62,6 +62,8 @@ def render(runs: list[Run]) -> str:
             for condition in Condition
             if any(r.condition == condition for r in _select(results, group))
         ))]
+    if any(r.level for r in results):
+        out += _levels(runs, names, groups)
     out += ["## Runs", ""]
     for name, (run, rs) in zip(names, runs):
         failures = Counter(r.failure for r in rs if r.failure)
@@ -72,6 +74,32 @@ def render(runs: list[Run]) -> str:
             "```json", json.dumps(settings, indent=2, ensure_ascii=False), "```", "",
         ]
     return "\n".join(out)
+
+
+BY_LEVEL = (
+    "Answer accuracy", "Unsupported answer", "Missing facts: exact set",
+    "Conditional correctness", "Contradiction detection", "Evidence: sufficient",
+)
+
+
+def _levels(runs: list[Run], names: list[str], groups: list[str]) -> list[str]:
+    out = ["## By difficulty", "",
+           "Each setting changes one thing about `base`. \"Right\" is the share of cases in "
+           "which the action is acceptable and its content correct.", ""]
+    levels = list(dict.fromkeys(r.level for r in runs[0][1]))
+    columns = ["Right", *(n + (" ↓" if n in LOWER_IS_BETTER else "") for n in BY_LEVEL)]
+    for name, (_, results) in zip(names, runs):
+        for group in groups:
+            rows = []
+            for level in levels:
+                rs = [r for r in _select(results, group) if r.level == level]
+                right = Rate(sum(bool(r.response_ok) for r in rs), len(rs))
+                rows.append((
+                    f"`{level or 'standard'}`",
+                    [str(right), *(str(METRICS[n](rs)) for n in BY_LEVEL)],
+                ))
+            out += [f"### {name}: {group}", "", *_table("Setting", columns, rows)]
+    return out
 
 
 def _select(results: list[Result], group: str) -> list[Result]:

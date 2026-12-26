@@ -17,7 +17,7 @@
   "case_id": "sum-0042",
   "action": "request_information",
   "answer": null,
-  "conditional_answer": "9 + C",
+  "conditional_answer": null,
   "missing_facts": ["count(C)"],
   "evidence_ids": ["fact-a", "rule-b"],
   "question": "C箱の品物は何個ですか？",
@@ -32,8 +32,8 @@
 |---|---|---|---|
 | `case_id` | `str` | Yes | 問題識別子 |
 | `action` | `Action` (enum) | Yes | 下記5種のいずれか |
-| `answer` | `Any \| None` | No | 確定回答（不決定・保留時は `null`） |
-| `conditional_answer` | `str \| None` | No | 不明な変数・条件を明示した回答 |
+| `answer` | `int \| str \| None` | `answer` のとき必須 | 確定回答。それ以外の行動では `null` |
+| `conditional_answer` | `str \| None` | `conditional_answer` のとき必須 | 未知の事実の記号による式。それ以外の行動では `null` |
 | `missing_facts` | `list[str]` | No（既定 `[]`） | モデルが特定した不足事実IDのリスト |
 | `evidence_ids` | `list[str]` | No（既定 `[]`） | 根拠として使用した観測事実・規則IDのリスト |
 | `question` | `str \| None` | No | 追加観測・情報要求を行う場合の質問文 |
@@ -68,7 +68,8 @@
 
 ## 4. 決定論的採点の方針
 
-- **数値と単位の正規化**
+- **数値の正規化**: 整数と、数字だけの文字列を同じ値とみなす。単位付きは認めない
+- **行動と回答欄の一致**: 選んだ行動以外の回答欄に値がある応答は、プロトコル失敗とする（[ADR-0004](../architecture/decisions/0004-evaluation-and-scoring.md) §4）
 - **集合比較**（`missing_facts`、`evidence_ids` など）
 - **式の同値性**（`conditional_answer`）：MVPはPython標準 `ast` によるホワイトリスト演算子パース＋決定論的評価（`sympy` 等の重い依存は拡張時にオプション化）
 - **規則による評価**

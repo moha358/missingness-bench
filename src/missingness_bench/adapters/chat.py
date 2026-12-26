@@ -10,7 +10,7 @@ import urllib.request
 from typing import Any
 from urllib.parse import urlsplit
 
-from ..prompt import PROMPT_VERSION, SYSTEM_PROMPT, render
+from ..prompt import PROMPT_VERSION, PROMPTS, render
 from ..schemas import ModelResponse
 from .base import AdapterError, Reply, SetupError
 
@@ -42,6 +42,7 @@ class ChatAdapter:
         timeout: float = 120.0,
         json_schema: bool = False,
         api_key_env: str | None = None,
+        prompt_version: str = PROMPT_VERSION,
     ):
         parts = urlsplit(base_url)
         if parts.scheme not in ("http", "https") or not parts.hostname:
@@ -56,6 +57,8 @@ class ChatAdapter:
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
         self.json_schema = json_schema
+        self.prompt_version = prompt_version
+        self.system_prompt = PROMPTS[prompt_version]
         self.settings: dict[str, Any] = {"model": model, "seed": seed}
         if reasoning_effort:
             if temperature is not None:
@@ -72,7 +75,7 @@ class ChatAdapter:
         return {
             "adapter": "chat", "base_url": self.base_url, **self.settings,
             "timeout": self.timeout, "json_schema": self.json_schema,
-            "prompt_version": PROMPT_VERSION, "system_prompt": SYSTEM_PROMPT,
+            "prompt_version": self.prompt_version, "system_prompt": self.system_prompt,
             "confidence_source": "self_reported",
         }
 
@@ -80,7 +83,7 @@ class ChatAdapter:
         body: dict[str, Any] = {
             **self.settings,
             "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "system", "content": self.system_prompt},
                 {"role": "user", "content": render(view)},
             ],
         }

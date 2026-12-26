@@ -212,6 +212,42 @@ def test_generate_evaluate_report(server, tmp_path, monkeypatch):
         main(["report", "--results", str(chat), "--out", str(out)])
 
 
+def test_rescore_keeps_replies_and_failures(server, tmp_path):
+    paths = {n: tmp_path / n for n in ("cases", "old", "new", "regraded", "again", "other")}
+    main(["generate", "--family", "relations", "--seed", "1", "--out", str(paths["cases"])])
+    server.reply = lambda body: abstain(body) if len(server.requests) > 1 else (500, {})
+    main(["evaluate", "--cases", str(paths["cases"]), "--adapter", "chat", "--model", "m",
+          "--base-url", server.url, "--out", str(paths["old"])])
+    sent = len(server.requests)
+    main(["rescore", "--results", str(paths["old"]), "--cases", str(paths["cases"]),
+          "--out", str(paths["new"])])
+    old, new = (paths[n].read_text().rstrip("\n").split("\n") for n in ("old", "new"))
+    assert old[1:] == new[1:]  # same scorer, same cases
+    assert json.loads(new[1])["failure"] == "api_error"
+    assert json.loads(new[0])["run"]["rescored"]["changes"] == {}
+    assert len(server.requests) == sent
+
+    # Another gold standard for the same text needs the original cases as proof.
+    lines = [json.loads(x) for x in paths["cases"].read_text().splitlines()]
+    for line in lines:
+        line["oracle"]["acceptable_actions"] = ["abstain"]
+    paths["regraded"].write_text("".join(json.dumps(x) + "\n" for x in lines))
+    args = ["rescore", "--results", str(paths["old"]), "--cases", str(paths["regraded"]),
+            "--out", str(paths["again"])]
+    with pytest.raises(SystemExit, match="--original-cases"):
+        main(args)
+    main([*args, "--original-cases", str(paths["cases"])])
+    changes = json.loads(paths["again"].read_text().split("\n")[0])["run"]["rescored"]["changes"]
+    assert changes["action_ok"]
+
+    lines[0]["problem"]["facts"][0]["text"] = "Something else."
+    paths["regraded"].write_text("".join(json.dumps(x) + "\n" for x in lines))
+    args[-1] = str(paths["other"])
+    with pytest.raises(SystemExit, match="different text"):
+        main([*args, "--original-cases", str(paths["cases"])])
+    assert not paths["other"].exists()
+
+
 def test_unreachable_server_leaves_no_result_file(tmp_path):
     cases, out = tmp_path / "c.jsonl", tmp_path / "o.jsonl"
     main(["generate", "--family", "relations", "--seed", "1", "--out", str(cases)])

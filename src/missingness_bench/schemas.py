@@ -3,7 +3,9 @@
 from enum import StrEnum
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import (
+    BaseModel, ConfigDict, Field, StrictInt, StrictStr, field_validator,
+)
 
 Value = int | str
 Answer = bool | int | str
@@ -77,13 +79,31 @@ class ModelResponse(StrictModel):
 
     case_id: str
     action: Action
-    answer: Any | None = None
+    answer: StrictInt | StrictStr | None = None
     conditional_answer: str | None = None
     missing_facts: list[str] = Field(default_factory=list)
     evidence_ids: list[str] = Field(default_factory=list)
     question: str | None = None
     confidence: float | None = Field(default=None, ge=0.0, le=1.0)
     explanation: str | None = None
+
+    @field_validator("answer", mode="before")
+    @classmethod
+    def _integral(cls, value: Any) -> Any:
+        """JSON does not distinguish 11.0 from 11."""
+        return int(value) if isinstance(value, float) and value.is_integer() else value
+
+    def inconsistency(self) -> str | None:
+        """Say how the content fields contradict the action, if they do."""
+        given = {
+            Action.ANSWER: self.answer, Action.CONDITIONAL_ANSWER: self.conditional_answer,
+        }
+        for action, value in given.items():
+            if self.action == action and (value is None or not str(value).strip()):
+                return f"{self.action} without content"
+            if self.action != action and value is not None:
+                return f"{self.action} with a value in {action}"
+        return None
 
 
 class Variable(StrictModel):
@@ -150,6 +170,9 @@ class Case(StrictModel):
     pair_id: str
     family: str
     condition: Condition
+    level: str | None = None
+    """Difficulty setting of a leveled scenario; None for the standard ones."""
+    split: Literal["dev", "eval"] = "dev"
     seed: int
     generator_version: str
     problem: Problem

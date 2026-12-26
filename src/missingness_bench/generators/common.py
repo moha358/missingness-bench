@@ -13,7 +13,7 @@ from ..schemas import (
     Problem, Variable,
 )
 
-GENERATOR_VERSION = "0.2.0"
+GENERATOR_VERSION = "0.3.0"
 
 
 @dataclass
@@ -62,6 +62,8 @@ class SingleGap(Gap):
     """Restores the removed value through a rule."""
     requestable: Clue | None = None
     denied: Clue | None = None
+    derives_value: bool = True
+    """False when ``derive`` settles the question but not the missing fact itself."""
     question: Question | None = None
     """Another question that the same observation does settle."""
 
@@ -90,8 +92,11 @@ class Scenario:
 
 
 def build_group(
-    s: Scenario, rng: random.Random, *, family: str, seed: int, index: int
+    s: Scenario, rng: random.Random, *, family: str, seed: int, index: int,
+    level: str | None = None, split: str = "dev",
 ) -> list[Case]:
+    origin = (family, seed, index) if level is None else (family, seed, index, level, split)
+    pair = f"{seed}-{index}" if level is None else f"{level}-{split}-{seed}-{index}"
     ids = {v.symbol: v.id for v in s.variables}
     base = s.clues
     # Added statements share one position within a group, but not across groups.
@@ -149,7 +154,7 @@ def build_group(
         (
             c.DERIVABLE,
             edit(gap.drop, add=[gap.derive]),
-            unique(answer, derived=gap.missing_sets[0]),
+            unique(answer, derived=gap.missing_sets[0] if gap.derives_value else ()),
         ),
         (
             c.ACCESS_REQUESTABLE,
@@ -187,10 +192,12 @@ def build_group(
         ]
         cases.append(
             Case(
-                case_id=f"{family}-{_digest(family, seed, index, condition)}",
-                pair_id=f"{family}-{seed}-{index}",
+                case_id=f"{family}-{_digest(*origin, condition)}",
+                pair_id=f"{family}-{pair}",
                 family=family,
                 condition=condition,
+                level=level,
+                split=split,
                 seed=seed,
                 generator_version=GENERATOR_VERSION,
                 problem=Problem(

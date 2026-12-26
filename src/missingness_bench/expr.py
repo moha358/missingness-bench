@@ -5,6 +5,7 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 MAX_LENGTH = 1000
+_NO_BUILTINS: dict[str, Any] = {"__builtins__": {}}
 
 _ARITHMETIC = (
     ast.Expression, ast.BinOp, ast.Add, ast.Sub, ast.Mult,
@@ -43,7 +44,7 @@ class Expression:
         # Only whitelisted nodes reach compile(): no calls, attributes or subscripts.
         code = compile(tree, "<expression>", "eval")
         self._run: Callable[[Mapping[str, Any]], Any] = lambda world: eval(
-            code, {"__builtins__": {}}, world
+            code, _NO_BUILTINS, world
         )
 
     def __call__(self, world: Mapping[str, Any]) -> Any:

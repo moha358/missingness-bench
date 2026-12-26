@@ -9,7 +9,7 @@
 | 0 | Survey and definitions | Done. The survey was checked against primary sources, with one paper read only as an abstract and public reviews ([related work](../research/related-work.md)) |
 | 1 | Generators and oracle for three problem families | Done |
 | 2 | Scorer, baselines, model connection, and evaluation | Done. Two models evaluated, and the [final check](./v0.1-final-check.md) passed |
-| 3 | Release | README, reports, and license are ready. Not yet published |
+| 3 | Release | Done. Published on [GitHub](https://github.com/moha358/missingness-bench) |
 
 No further model runs are planned for v0.1.
 

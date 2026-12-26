@@ -1,7 +1,7 @@
 # Project State
 
 - **Last Updated**: 2026-12-27
-- **Current Phase**: Stage 3（公開準備）— v0.1 のモデル評価は終了
+- **Current Phase**: Stage 3（公開済み）— v0.1 のモデル評価は終了
 - **Implementation Status**: 生成器 0.3.0、Oracle 0.4.0、採点器 0.4.0、プロンプト 3（既定）、baseline 4種、OpenAI互換アダプタ、CLI（`generate` / `evaluate` / `rescore` / `report`）、テスト237件
 
 ## 完了済み
@@ -36,5 +36,5 @@
 
 ## 次のアクション候補
 
-1. v0.1 を公開する（[チェックリスト](../docs/publication/release-checklist.md)）。
+1. LinkedIn と note で発信する（[方針](../docs/publication/release-checklist.md)）。
 2. v0.1 のためのモデル評価は追加しない。新しい実験は [v0.2 の候補](../docs/planning/roadmap.ja.md#v02-の候補未決定)とする。

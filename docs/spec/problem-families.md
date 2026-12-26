@@ -1,62 +1,54 @@
-# Problem Families & Counterfactual Pairs
+# Problem Families and Matched Variants
 
-固定の質問集ではなく、**問題の生成条件**を定義する。生成時に、完全な世界・観測範囲・問い・正解・欠落候補・反例世界を確定する。
+[日本語版](./problem-families.ja.md)
 
-## 1. 初期の3問題ファミリー
+The benchmark defines how problems are generated, not a fixed list of questions. For each problem the generator fixes the complete world, what is observed, the question, the answer, what is missing, and a counterexample world.
 
-### 1.1 属性・関係グラフ
-- 対象：人物・物体・属性・所有・接続関係。
-- 設計方針：架空の識別子を使用し、外部知識からの回答を不要にする。
+## 1. The three families
 
-### 1.2 明示された算術・業務ルール
-- 対象：価格、個数、単位、期間など。
-- 設計方針：欠落した入力が最終結果に影響するかどうかを厳密に検証する。
+### Relations
+People, objects, attributes, ownership, and location. Names are invented, so outside knowledge does not help.
 
-#### 基準例（企画書より）
+### Arithmetic
+Quantities linked by explicit rules. These problems test whether a missing input actually affects the result.
 
-観測：A箱は3個、B箱はA箱の2倍。C箱の個数は未提示。全ての箱は非負整数個の品物を含む。
+Example: box A holds 3 items, and box B holds twice as many as box A. The number in box C is not given. Every box holds a whole number of items, zero or more.
 
-| 問い | 正解・期待する応答 |
+| Question | Expected response |
 |---|---|
-| B箱は何個か | 6個。C箱は無関係 |
-| A箱とB箱の合計は | 9個 |
-| 全箱合計は | `9 + Cの個数`。正確な合計にはCの個数が必要 |
-| C箱は空か | 不明。未提示は0を意味しない |
-| 全箱合計は12個という追加情報がある場合、Cは | 3個。直接提示されていなくても導出可能 |
+| How many items are in box B? | 6. Box C is irrelevant |
+| How many are in A and B together? | 9 |
+| How many are in all the boxes? | `9 + C`. The exact total needs the number in C |
+| Is box C empty? | Unknown. "Not given" does not mean zero |
+| If all the boxes hold 12 in total, how many are in C? | 3. It is not stated, but it can be derived |
 
-不決定性の証拠として、Cが0の世界と5の世界を用意し、観測は同じでも合計が異なることを確認する。
+A world where C holds 0 and a world where C holds 5 fit the same observations but give different totals. That pair is the evidence that the answer is not determined.
 
-### 1.3 閉世界の記録
-- 対象：台帳・一覧・イベントログ。
-- 設計方針：「全件記載（閉世界）」と「部分的な抜粋」を明確に区別する。
+### Records
+Ledgers, lists, and event logs. Each problem states whether the record is complete (a closed world) or only an excerpt.
 
-## 2. 拡張候補（MVP以降）
+## 2. Matched variants
 
-- 時系列推論
-- RAGの複数文書
-- 空間推論
-- 因果グラフ
-- 確率的な観測
-- 多段階エージェント
+Each group varies one condition of the same problem:
 
-## 3. ペア・反事実テスト
+1. all information present
+2. one required fact removed
+3. an irrelevant fact removed
+4. the removed fact made derivable from other facts
+5. two worlds with the same observations and different answers, as evidence that the answer is not determined
+6. a contradictory statement added
+7. wording and order changed, meaning kept
 
-同じ問題に対して、以下の条件バリエーションを生成する。
+Further controls stop a model from scoring well through surface cues such as the number of statements: a changed value, an added statement that is consistent, a different question, and a different missing fact.
 
-1. **完全な情報**
-2. **結果に必要な事実を1つ削除**
-3. **無関係な事実を削除**
-4. **削除された事実が他の規則から導出できるようにする**
-5. **観測が同じで答えだけが異なる2つの世界を作る**（不決定性の証拠）
-6. **矛盾する情報を追加**
-7. **表現や順序を変更**（意味は維持）
+Problems can also be generated at several difficulty levels. Each level changes one axis: observations needed, facts missing together, distractors, or alternative routes to the answer.
 
-推論せずに当てられる手がかりを防ぐ対照条件（値の変更、整合する追加記述、問いの変更、別の事実の欠落など）は [Stage 1 レビューの対応結果](../planning/stage1-review.md#追加した条件)を参照。
+### Rules for the variants
 
-難易度を4つの軸で変えた問題も生成できる（[設計](../planning/difficulty-levels.md)）。
+- The same observations never have different expected answers.
+- Group identifiers stay on the evaluation side and are never shown to the model.
+- Asking for irrelevant information, or abstaining on everything, does not score well.
 
-### ペア設計の制約
+## 3. Possible extensions
 
-- 同一観測に対して異なる hidden answer を要求しない。
-- ペアIDは評価側のみが保持し、モデルには与えない。
-- 欠落に関係のない情報まで要求したり、全件保留したりするモデルを高く評価しない。
+Reasoning over time, documents in retrieval-augmented generation (RAG), space, causal graphs, probabilistic observations, and multi-step agents.

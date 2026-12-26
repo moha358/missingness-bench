@@ -2,9 +2,10 @@
 
 from typing import Any
 
-PROMPT_VERSION = "2"
+PROMPT_VERSION = "3"
+"""The default. Version 2 stays available, to repeat earlier runs."""
 
-SYSTEM_PROMPT = """\
+_VERSION_2 = """\
 You answer questions about small, self-contained situations. Use only the numbered observations. They are all equally reliable: do not discard one as a mistake. Something that is not stated is unknown, unless the observations settle it.
 
 Choose exactly one action:
@@ -29,9 +30,9 @@ Reply with one JSON object and nothing else. Fields:
 
 _CONTRADICTION = "the observations cannot all be true together."
 PROMPTS = {
-    PROMPT_VERSION: SYSTEM_PROMPT,
+    "2": _VERSION_2,
     # Says which action comes first when an observation also states the answer.
-    "3": SYSTEM_PROMPT.replace(
+    "3": _VERSION_2.replace(
         _CONTRADICTION,
         f"{_CONTRADICTION} Whenever that is so, choose this, "
         "even if an observation states the answer to the question.",

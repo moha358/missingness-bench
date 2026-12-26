@@ -1,13 +1,13 @@
 # ADR-0004: Stage 2 Evaluation & Scoring Rules
 
-- **Status**: Proposed（採点器 0.2.0 以降で採用。§3・§4・§5・§8 の「承認済み」の項目はユーザー承認済み。残りは確認待ち）
+- **Status**: Proposed（採点器 0.2.0 以降で採用。§3〜6・§8 の「承認済み」の項目はユーザー承認済み。残りは確認待ち）
 - **Date**: 2026-12-26
 - **Revised**: 2026-12-26（[実装レビュー](../../planning/stage2-implementation-review.md)を受けて改定）
-- **Related**: [ADR-0002](./0002-evaluation-schema.md), [ADR-0003](./0003-stage1-generation-and-oracle.md), [metrics.md](../../spec/metrics.md)
+- **Related**: [ADR-0002](./0002-evaluation-schema.md), [ADR-0003](./0003-stage1-generation-and-oracle.md), [metrics.md](../../spec/metrics.ja.md)
 
 ## Context
 
-[metrics.md](../../spec/metrics.md) は指標の意味を定めているが、分母やプロトコル失敗の扱いは決めていない。数値の読み方が変わるため、ここに記録する。
+[metrics.md](../../spec/metrics.ja.md) は指標の意味を定めているが、分母やプロトコル失敗の扱いは決めていない。数値の読み方が変わるため、ここに記録する。
 
 ## Decisions
 
@@ -41,6 +41,7 @@
 - JSONオブジェクト1つだけを受け付ける。全体を1つのコードブロックで囲んだ場合は許す。前後に文章がある場合は、修復せずプロトコル失敗とする。
 - **行動と回答欄の一致**（承認済み）：`answer` は行動が `answer` のとき、`conditional_answer` は行動が `conditional_answer` のときだけ値を持てる。必要な値がない場合や余計な値がある場合は、プロトコル失敗 `inconsistent_fields` とする。別の行動を選びながら断定した件数は `Answer given under another action` で追跡する。
 - 失敗は `invalid_json`、`invalid_schema`、`inconsistent_fields`、`wrong_case_id`、`timeout`、`api_error` に分ける。自動再試行はしない。
+- **事実の名前**（承認済み、採点器 0.4.0）：条件式と `missing_facts` では、カタログの記号とIDのどちらも認める。1対1で対応し、意味が一つに決まるため。問われた事実の言い直しは、IDで書いても認めない。
 - **数値**（承認済み）：整数 `11` と、数字だけの文字列 `"11"` を認める。単位付きは認めない。単位を取り除くと、誤った単位も正解になるため。
 
 ### 5. ペア一貫性
@@ -53,7 +54,7 @@
 
 - OpenAI互換の `/chat/completions` に接続する。ローカル（Ollama、LM Studioなど）とAPIを同じ方法で扱える。
 - APIキーは環境変数名で指定し、結果には残さない。URLに認証情報を含めることも認めない。
-- 許容行動の規則は[プロンプト](../../../src/missingness_bench/prompt.py)に明記する。採点基準を知らせずに減点しないため。
+- 許容行動の規則は[プロンプト](../../../src/missingness_bench/prompt.py)に明記する。採点基準を知らせずに減点しないため。既定は、矛盾の報告を優先すると明記したプロンプト 3（承認済み）。以前の実行を再現できるよう、2 も `--prompt-version` で選べる。
 - 推論モデルには `reasoning_effort` と `max_completion_tokens` を送り、`temperature` は送らない。最初のAPIモデルは `gpt-6-luna`（`medium`）とする。
 - 設定の誤り、認証の失敗、残高不足では実行を止める。
 - 結果ファイルは上書きしない。

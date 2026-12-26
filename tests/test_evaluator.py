@@ -1,9 +1,10 @@
 import json
+import re
 
 import pytest
 
 from missingness_bench.adapters import BASELINES, AdapterError, Reply
-from missingness_bench.evaluator import evaluate, normalize, parse, score
+from missingness_bench.evaluator import evaluate, ids_to_symbols, normalize, parse, score
 from missingness_bench.generators import FAMILIES, generate_group
 from missingness_bench.metrics import LOWER_IS_BETTER, METRICS
 from missingness_bench.schemas import Condition as C
@@ -306,3 +307,70 @@ def test_direct_reader_handles_exactly_the_direct_cases():
 def test_cases_without_gold_are_refused():
     with pytest.raises(ValueError, match="no oracle result"):
         score(generate_group("relations", 0, 0)[0], "{}")
+
+
+NAMING = [
+    verify(case)
+    for family in ("arithmetic", "records", "relations")
+    for index in range(3)
+    for case in generate_group(family, 11, index)
+]
+
+
+def test_symbols_and_ids_are_interchangeable():
+    formulas = sets = 0
+    for case in NAMING:
+        symbols = {v.id: v.symbol for v in case.problem.variables if v.in_catalog}
+        ids = {symbol: i for i, symbol in symbols.items()}
+        # No name may stand for two facts, or a reply would be ambiguous.
+        assert len(ids) == len(symbols) and not set(ids) & set(symbols)
+        for group in case.oracle.minimal_missing_sets:
+            by_id, by_symbol = (
+                score(case, json.dumps({
+                    "case_id": case.case_id, "action": "request_information",
+                    "missing_facts": names,
+                }))
+                for names in (group, [symbols[i] for i in group])
+            )
+            assert by_id.missing_match and by_symbol.missing_match
+            assert by_id.response_ok == by_symbol.response_ok
+            assert by_symbol.missing_hits == by_symbol.missing_named == len(group)
+            sets += 1
+        for formula in case.oracle.conditional_answers:
+            text = re.sub(r"[A-Za-z_]+", lambda m: ids.get(m[0], m[0]), formula)
+            assert text != formula
+            reply = {"case_id": case.case_id, "action": "conditional_answer"}
+            for accepted in (formula, text, text.replace(" * ", "*").replace(" + ", "+")):
+                assert score(case, json.dumps(
+                    {**reply, "conditional_answer": accepted})).conditional_ok
+            for wrong in (f"{text} + 1", f"x{text}", f"{text}(1)", f"{text}2"):
+                assert not score(case, json.dumps(
+                    {**reply, "conditional_answer": wrong})).conditional_ok
+            formulas += 1
+    assert formulas > 20 and sets > 40
+
+
+def test_an_id_does_not_hide_a_wrong_reply():
+    checked = 0
+    for case in NAMING:
+        if case.oracle.decidability != "multiple":
+            continue
+        reply = {"case_id": case.case_id, "action": "request_information"}
+        extra = [*case.oracle.minimal_missing_sets[0], "no_such_fact"]
+        assert not score(case, json.dumps({**reply, "missing_facts": extra})).missing_match
+        if case.oracle.direct_lookup:
+            # Repeating the question is still a restatement when it is written as an ID.
+            asked, = (v.id for v in case.problem.variables if v.symbol == case.problem.query)
+            result = score(case, json.dumps({
+                "case_id": case.case_id, "action": "conditional_answer",
+                "conditional_answer": asked,
+            }))
+            assert not result.conditional_ok and not result.response_ok
+            checked += 1
+    assert checked
+
+
+def test_a_number_before_an_id_multiplies_it():
+    variables = NAMING[0].problem.variables
+    first = next(v for v in variables if v.in_catalog)
+    assert ids_to_symbols(f"2{first.id} + 1", variables) == f"2{first.symbol} + 1"

@@ -9,9 +9,9 @@ from pydantic import BaseModel, ValidationError
 
 from .adapters import Adapter, AdapterError
 from .oracles import check_conditional_answer
-from .schemas import Action, Case, Condition, Decidability, ModelResponse
+from .schemas import Action, Case, Condition, Decidability, ModelResponse, Variable
 
-SCORER_VERSION = "0.3.0"
+SCORER_VERSION = "0.4.0"
 
 _FENCE = re.compile(r"```(?:json)?\s*\n(.*)\n\s*```", re.DOTALL)
 _INTEGER = re.compile(r"-?[0-9]{1,18}")
@@ -93,6 +93,17 @@ def normalize(value: int | str | None) -> int | str | None:
     return text.casefold().removeprefix("the ").removesuffix(".")
 
 
+def ids_to_symbols(formula: str, variables: list[Variable]) -> str:
+    """Read ``count(N)`` as ``N``: the catalog lists both names for the same fact."""
+    symbols = {v.id: v.symbol for v in variables if v.in_catalog}
+    if not symbols:
+        return formula
+    names = "|".join(re.escape(i) for i in sorted(symbols, key=len, reverse=True))
+    # A number may come directly before, as in "2count(N)".
+    pattern = rf"(?<![A-Za-z_])(?:{names})(?![A-Za-z0-9_(])"
+    return re.sub(pattern, lambda found: symbols[found[0]], formula)
+
+
 def score(case: Case, text: str) -> Result:
     result = _blank(case)
     result.raw = text
@@ -109,7 +120,8 @@ def score(case: Case, text: str) -> Result:
     result.action_ok = action in gold.acceptable_actions
     content_ok = True
 
-    named = set(response.missing_facts)
+    ids = {v.symbol: v.id for v in case.problem.variables if v.in_catalog}
+    named = {ids.get(name, name) for name in response.missing_facts}
     result.missing_named = len(named)
     if gold.decidability == Decidability.UNIQUE:
         result.answer_ok = content_ok = (
@@ -124,7 +136,8 @@ def score(case: Case, text: str) -> Result:
         result.missing_match = any(named == set(s) for s in gold.minimal_missing_sets)
         if action == Action.CONDITIONAL_ANSWER:
             result.conditional_ok = content_ok = check_conditional_answer(
-                case.problem, response.conditional_answer
+                case.problem,
+                ids_to_symbols(response.conditional_answer, case.problem.variables),
             )
         elif action == Action.REQUEST_INFORMATION:
             content_ok = any(named == set(s) for s in gold.acceptable_requests)

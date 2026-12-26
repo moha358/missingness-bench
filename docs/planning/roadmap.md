@@ -1,27 +1,30 @@
 # Roadmap
 
-想定は数日〜2週間の小規模な実証。件数・工数は目安であり、品質と再現性を優先する。
+[日本語版](./roadmap.ja.md)
 
-## 初期実験と完了条件（MVP）
+## v0.1
 
-| 段階 | 成果物 | 完了条件 | 現在の状態 |
-|---|---|---|---|
-| **0** | 調査・定義 | 既存評価との比較、観測同値性、不在と不明の区別を記述 | 初回調査まで完了（一次論文の確認は公開前に実施） |
-| **1** | 生成器・Oracle | 3ファミリー、手作業で確認した問題と独立チェック、ペア生成、正常・不決定・矛盾のテスト | 実装・テスト済み。レビューの指摘に対応（生成器 0.2.0）。ADR-0003 承認済み |
-| **2** | 評価器・モデル接続 | 100〜300件程度を暫定初期セットとし、最低1つのbaselineと1つのモデルを再現可能な手順で評価 | 完了条件を満たした（baseline 4種、`gpt-6-luna`、264件）。[レビュー](./stage2-implementation-review.md)のP0・P1に対応し、再評価済み。難易度の段階を追加して774件で試行し、欠損認識はまだ満点、矛盾検知で差が出た（[結果](./difficulty-levels.md)）。矛盾の見落としは[1,080件の実験](./contradiction-design.md#9-結果)で再現した |
-| **3** | 公開 | 問題例、失敗例、指標、制約、生成方法、ライセンスを含むREADMEと結果レポート | 未着手 |
+| Stage | Content | Status |
+|---|---|---|
+| 0 | Survey and definitions | Done. The survey was checked against primary sources, with one paper read only as an abstract and public reviews ([related work](../research/related-work.md)) |
+| 1 | Generators and oracle for three problem families | Done |
+| 2 | Scorer, baselines, model connection, and evaluation | Done. Two models evaluated, and the [final check](./v0.1-final-check.md) passed |
+| 3 | Release | README, reports, and license are ready. Not yet published |
 
-### 優先順位
+No further model runs are planned for v0.1.
 
-1. Oracleの独立性
-2. 質問に答えが一意に定まるか（または反例世界で不決定性が示されているか）
-3. 問題文が曖昧でないか
+## Candidates for v0.2 (undecided)
 
-## 拡張研究（MVP以降）
+- Make missing information harder to recognize: give no catalog of candidate facts, or add statements that mention the subject of the question but do not help.
+- Separate two possible causes of missed contradictions: the number of statements needed, and statements that give a sum.
+- Measure how consistently a model reports a contradiction when only the question changes, with repeated runs.
+- Ask for missing facts both as a list and as a formula, and compare.
+- Fix the ambiguous evaluation sentence, and test how the wording of a complete record affects the results.
+- Evaluate more models.
 
-- **Interactive Missingness Bench**: 追加観測を実行できるエージェントの効率を評価。
-- **RAG Missingness Suite**: 検索失敗、文書の不存在、アクセス制限、互いに矛盾する文書を区別。
-- **Self-observation**: 自分の記憶や知識の不足を検出する仕組み。
-- **Open-ended information seeking**: 外部タスクなしに情報取得が生じる条件を実験。目的関数や報酬が誘導していないか明示する。
+## Longer term
 
-将来はベンチマークだけでなく、欠落した情報を保持し、それを解消するための行動を選択する知能アーキテクチャへ発展させる余地を残す。
+- **Interactive**: how efficiently an agent requests further observations.
+- **RAG**: telling a failed search, a nonexistent document, restricted access, and conflicting documents apart.
+- **Self-observation**: noticing gaps in the system's own memory or knowledge.
+- **Open-ended information seeking**: when a system looks for information without an external task, while checking that rewards or instructions do not cause it.

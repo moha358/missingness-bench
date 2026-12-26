@@ -2,7 +2,7 @@ import pytest
 from pydantic import ValidationError
 
 from missingness_bench.expr import Expression, ExpressionError
-from missingness_bench.prompt import SYSTEM_PROMPT
+from missingness_bench.prompt import PROMPT_VERSION, PROMPTS
 from missingness_bench.schemas import Action, ModelResponse
 
 
@@ -48,7 +48,9 @@ def test_arithmetic_evaluates():
 
 
 def test_prompt_states_every_action_field_and_scoring_rule():
+    prompt = PROMPTS[PROMPT_VERSION]
     for name in [*Action, *ModelResponse.model_fields]:
-        assert f'"{name}"' in SYSTEM_PROMPT
-    for rule in ("without units", "merely repeat", "whatever their values", "equally reliable"):
-        assert rule in SYSTEM_PROMPT
+        assert f'"{name}"' in prompt
+    for rule in ("without units", "merely repeat", "whatever their values", "equally reliable",
+                 "even if an observation states the answer"):
+        assert rule in prompt

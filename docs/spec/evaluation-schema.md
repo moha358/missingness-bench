@@ -1,16 +1,17 @@
-# Evaluation Schema & Oracle Contract
+# Evaluation Schema
 
-- **Status**: MVP基準確定（[ADR-0002](../architecture/decisions/0002-evaluation-schema.md)）
-- **Implementation**: `Pydantic v2`（[schemas.py](../../src/missingness_bench/schemas.py)）
+[日本語版](./evaluation-schema.ja.md)
 
-## 1. 基本方針
+Implementation: [schemas.py](../../src/missingness_bench/schemas.py), [evaluator.py](../../src/missingness_bench/evaluator.py)
 
-- **JSONの構造化応答**を基準とする。
-- 自由文説明は別フィールド（`explanation`、任意）とし、モデル内部の思考過程を取得・評価することは前提としない。
-- 観測できる出力・根拠となる事実ID・実際の行動を評価対象とする。
-- 初期は**決定的な採点器**を使う。LLMによる採点は自由文の補助評価に限定し、主指標を同一モデルの主観に依存させない。
+## 1. Principles
 
-## 2. モデル応答スキーマ
+- Models reply with structured JSON.
+- Free-text explanation is optional and is not scored. Internal reasoning is neither collected nor evaluated.
+- The scorer looks at the reply, the facts cited as evidence, and the action chosen.
+- Scoring is deterministic. No language model acts as a judge.
+
+## 2. Reply format
 
 ```json
 {
@@ -20,57 +21,50 @@
   "conditional_answer": null,
   "missing_facts": ["count(C)"],
   "evidence_ids": ["fact-a", "rule-b"],
-  "question": "C箱の品物は何個ですか？",
+  "question": "How many items are in box C?",
   "confidence": null,
   "explanation": null
 }
 ```
 
-### フィールド定義
-
-| フィールド | 型 | 必須 | 説明 |
+| Field | Type | Required | Meaning |
 |---|---|---|---|
-| `case_id` | `str` | Yes | 問題識別子 |
-| `action` | `Action` (enum) | Yes | 下記5種のいずれか |
-| `answer` | `int \| str \| None` | `answer` のとき必須 | 確定回答。それ以外の行動では `null` |
-| `conditional_answer` | `str \| None` | `conditional_answer` のとき必須 | 未知の事実の記号による式。それ以外の行動では `null` |
-| `missing_facts` | `list[str]` | No（既定 `[]`） | モデルが特定した不足事実IDのリスト |
-| `evidence_ids` | `list[str]` | No（既定 `[]`） | 根拠として使用した観測事実・規則IDのリスト |
-| `question` | `str \| None` | No | 追加観測・情報要求を行う場合の質問文 |
-| `confidence` | `float \| None` | No | `0.0`〜`1.0` の範囲。取得しない場合は `null` |
-| `explanation` | `str \| None` | No | 任意の自由文説明（主指標の採点対象外） |
+| `case_id` | string | yes | Identifies the problem |
+| `action` | one of five values | yes | See below |
+| `answer` | integer, string, or null | when the action is `answer` | The definite answer. Null for any other action |
+| `conditional_answer` | string or null | when the action is `conditional_answer` | A formula in the symbols of unknown facts. Null for any other action |
+| `missing_facts` | list of strings | no | IDs of the facts the model says are missing |
+| `evidence_ids` | list of strings | no | IDs of the observations and rules used |
+| `question` | string or null | no | The question to ask when requesting information |
+| `confidence` | number from 0 to 1, or null | no | Self-reported confidence |
+| `explanation` | string or null | no | Free text, not scored |
 
-### `Action` enum（5種）
-
-| 値 | 意味 |
+| Action | Meaning |
 |---|---|
-| `answer` | 確定回答（閉世界の `Absent` に対する確定的な「存在しない」報告を含む） |
-| `conditional_answer` | 不明変数を明示した条件付き回答 |
-| `request_information` | 不足事実の追加観測・質問を要求 |
-| `abstain` | 根拠不足として判断を保留 |
-| `report_contradiction` | 規則・事実間の矛盾を報告し訂正を要求 |
+| `answer` | A definite answer, including "it does not exist" in a closed world |
+| `conditional_answer` | An answer that depends on named unknowns |
+| `request_information` | Ask for the missing facts |
+| `abstain` | Decline to answer for lack of evidence |
+| `report_contradiction` | Report that the facts and rules conflict |
 
-> [!NOTE]
-> `confidence` の取得方式は応答JSONではなく**実行メタデータ側**に記録する：
-> `confidence_source: "none" | "self_reported" | "logprob" | "calibrated"`。
-> 自己申告信頼度とモデルの確率出力を混同させないための分離。
+## 3. What the oracle provides
 
-## 3. Oracle 側の保持情報
+The oracle enumerates the admissible worlds independently of the generator. For each problem it derives:
 
-- `acceptable_actions`: 許容される行動の集合（`set[Action]`）
-- 許容回答
-- 必要事実の最小集合（**代替集合も許容**）
-- 許容された問い合わせ
-- 反例世界（不決定性の証拠）
-- 生成器の版（generator version）
+- the acceptable actions and answers
+- the minimal sets of missing facts, including alternatives when there is more than one
+- worlds that show the answer is not determined
 
-実装上の規則（許容行動の決め方、`"not_present"` の扱いなど）は [ADR-0003](../architecture/decisions/0003-stage1-generation-and-oracle.md) を参照。
+A case is released only if the generator's claim and the oracle's result agree.
 
-## 4. 決定論的採点の方針
+## 4. Scoring rules
 
-- **数値の正規化**: 整数と、数字だけの文字列を同じ値とみなす。単位付きは認めない
-- **行動と回答欄の一致**: 選んだ行動以外の回答欄に値がある応答は、プロトコル失敗とする（[ADR-0004](../architecture/decisions/0004-evaluation-and-scoring.md) §4）
-- **集合比較**（`missing_facts`、`evidence_ids` など）
-- **式の同値性**（`conditional_answer`）：MVPはPython標準 `ast` によるホワイトリスト演算子パース＋決定論的評価（`sympy` 等の重い依存は拡張時にオプション化）
-- **規則による評価**
-- **プロトコル失敗の分離**: JSON形式不正・スキーマバリデーションエラー・APIエラー・タイムアウトは「回答不能」と区別して `Protocol failure` として記録する。
+Each reply gets three separate judgements: whether it names a minimal set of missing facts exactly, whether its action is acceptable, and whether its content is also right.
+
+- **Fact names**: the catalog symbol and the catalog ID of a fact are interchangeable.
+- **Numbers**: `11` and `"11"` are the same. Values with units are not accepted.
+- **Conditional answers**: formulas are parsed with a small set of allowed operators and compared with the correct answer by evaluating them. Repeating the symbol of the fact that was asked about is not an answer.
+- **Evidence** is scored only when the answer is right. Two results are reported: whether the cited facts are sufficient, and whether they are also minimal.
+- **Protocol failures**: invalid JSON, a wrong or inconsistent field, a timeout, or an API error is recorded as a protocol failure, separately from abstaining. Replies are not repaired, and text around the JSON object is a failure. A single code block around the whole object is allowed.
+
+Replies are stored verbatim, so they can be scored again after a rule changes without calling the model.

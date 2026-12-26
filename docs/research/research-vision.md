@@ -1,59 +1,59 @@
-# 欠損の認識は、いつ探究につながるのか
+# When Does Recognizing a Gap Lead to Inquiry?
 
-## 研究の範囲と公開目的
+[日本語版](./research-vision.ja.md)
 
-Missingness Bench は、不完全な情報のもとでの推論における次の基礎的な問いを切り出して検証する。
+## Scope and purpose
 
-> ある目的を与えられたとき、AIは手元の情報から、結論を左右する未知の事実を特定できるか。その認識に応じて、次の行動を変えられるか。
+Missingness Bench isolates a basic question in reasoning under incomplete information:
 
-特定の業界に依存しない汎用的な研究として公開し、第三者が評価方法を検証し、再利用できる形を目指す。リーガルAIは、問いの意味を伝えるための応用例の一つである。
+> Given a goal, can an AI identify the unknown facts that decide the conclusion, and change its next action accordingly?
 
-以下は v0.1 の先を見据えた考察と実験の提案である。現時点では設計段階にあり、実験結果や確定した開発計画とは区別する。
+It is published as general, domain-independent research so that others can verify and reuse the evaluation method across settings. Legal AI is one example of an application.
 
-## 同じ欠落でも、問いが変われば重要性が変わる
+What follows is reasoning and proposed extensions beyond v0.1. None of it is a result or a committed plan.
 
-架空の配送記録に「発送日 4月1日」「到着日 不明」とある。到着日は発送日以降で、ほかに配送日数を制約する規則はないとする。
+## The same gap matters for one question and not for another
 
-| 問い | 妥当な応答 | 理由 |
+Suppose a fictional delivery record says "shipped April 1" and "arrival date unknown". Arrival cannot come before shipping, and no other rule limits the delivery time.
+
+| Question | Reasonable response | Why |
 |---|---|---|
-| 4月2日までに発送したか | はい | 発送日だけで決まる |
-| 4月3日までに到着したか | 到着日または期限内の到着を示す記録を求める | 4月2日着と4月5日着の両方があり得る |
-| 3月31日までに到着したか | いいえ | 発送日と規則から除外できる |
+| Was it shipped by April 2? | Yes | The shipping date settles it |
+| Did it arrive by April 3? | Ask for the arrival date, or for proof of arrival by then | April 2 and April 5 are both possible |
+| Did it arrive by March 31? | No | The shipping date and the rule exclude it |
 
-三つ目の問いでは、到着日そのものは最後までわからない。それでも問いには答えられる。**未知の事実を列挙する能力と、どの未知が判断を妨げるかを見極める能力は、別々に測れる。**
+For the third question the arrival date stays unknown, yet the question can be answered. **Listing unknown facts and judging which unknowns block a decision are two abilities that can be measured separately.**
 
-[既存のペアテスト](../spec/problem-families.md)では、問いを固定して必要な情報や無関係な情報を削除する。これに加えて、上の例のように観測を固定して問いだけを変える実験を提案する。空欄があれば必ず質問する方略も、常に推測する方略も、三問すべてには適切に対応できない。個々の正答率に加え、同じ記録に対して三つの応答を使い分けられた割合を報告すると、失敗の原因を絞り込める。
+The [matched variants](../spec/problem-families.md) mostly keep the question fixed and remove information. The proposal is to extend the opposite design, which fixes the observations and changes only the question. Neither "always ask when a field is blank" nor "always guess" handles all three questions. Reporting how often a model handles all three, along with accuracy on each, would narrow down the cause of failures.
 
-この構造は、契約上の通知期限と到達記録、CADの寸法と幾何拘束、科学実験の競合仮説と追加観測にも現れる。異なる題材で論理関係を保った問題を作り、題材を変えても同じ判断ができるかを調べれば、汎用性そのものを検証対象にできる。
+The same structure appears in contract notice periods and proof of delivery, in dimensions and geometric constraints in computer-aided design, and in rival scientific hypotheses and further observations. Building problems with the same logic in different settings would make generality itself testable.
 
-## 欠損の認識から探究行動への段階
+## From gap recognition to inquiry
 
-長期的な関心は、欠損を認識してから探究を始めるまでの、どの段階で行動が途切れるかにある。以下の能力はそれぞれ独立に検証する。順番に獲得されるという仮定は置かない。
+A longer-term question is where, between recognizing a gap and starting to inquire, behavior breaks off. Each ability below should be tested separately. No order of acquisition is assumed.
 
-| 研究の問い | 観測する行動 | 位置付け |
+| Question | Behavior to observe | Status |
 |---|---|---|
-| 欠損を認識できるか | 結論が分かれる場合に不足事実を特定し、導出できる場合は回答する | MVP |
-| 有用な質問を選べるか | 多数の空欄のうち、回答を確定できる情報を優先して求める | MVPで要求内容を評価し、将来は取得効率も測る |
-| いつ探索を終えるか | 追加観測のたびに判断を更新し、十分な情報が得られたら停止する | 対話型評価 |
-| 未解決の問いを保持できるか | 別の課題を挟んだ後、関連する新情報を過去の未解決事項と結び付ける | 記憶を扱う拡張実験 |
-| 何が探索の開始を促すか | 明示的な調査指示や直接報酬がない条件でも、特定の欠損を解消する行動を選ぶ | 長期的な研究課題 |
+| Can it recognize a gap? | Names the missing fact when conclusions diverge, and answers when the fact can be derived | v0.1 |
+| Can it choose a useful question? | Among many blanks, asks first for the one that settles the answer | Partly in v0.1. Efficiency comes later |
+| When does it stop searching? | Updates after each observation and stops when it has enough | Interactive evaluation |
+| Can it keep an open question in mind? | After an unrelated task, links new information to an earlier unresolved matter | Extension with memory |
+| What starts a search? | Acts to resolve a specific gap without instructions or direct reward | Long-term research question |
 
-### 自発的な欠損解消をどう検証に近づけるか
+### Toward testing self-directed gap resolution
 
-例えば、同じエージェントに、未解決の問いが記憶に残る条件と、すでに解決した問いが残る条件を用意する。別の課題を挟み、どちらの条件でも同じ費用で、元の問いに関連する資料と無関係な資料を自由に閲覧できるようにする。閲覧しない選択肢も設ける。
+One design gives the same agent either an unresolved question in memory or one already resolved. After an unrelated task, the agent may read documents related to the original question, read unrelated ones at the same cost, or read nothing.
 
-比較したいのは、未解決のときに限って関連資料を選ぶ頻度が上がるか、解決後に閲覧をやめるかである。資料の新しさ、表示順、指示文、取得コストをそろえ、記憶を参照できない条件も加える。単に新しい資料を好む傾向や、以前の指示を実行し続ける影響を切り分けるためである。
+The comparison is whether related documents are chosen more often only while the question is open, and whether reading stops once it is resolved. Recency, display order, instructions, and cost would be held equal. A condition without access to the memory would also be included. These controls separate the effect from a preference for new material and from simply continuing an earlier instruction.
 
-この実験にも、研究者が最初の問いを与えているという限界がある。観測できるのは過去の未解決状態に応じた探索行動までであり、問い自体が自発的に生まれたとは言えない。さらに先には、既知の項目に空欄がない状況で、予測の失敗や矛盾から、現在の説明に欠けている変数や問いを見いだせるかという課題がある。
+The design has a limit: the researcher supplies the first question. It can show search behavior that depends on an unresolved state, but not that the question arose by itself. A further challenge is whether a system can find a missing variable or a missing question from failed predictions or contradictions when no known field is blank.
 
-## 公開研究として何を残すか
+## What the project should leave behind
 
-研究者としての貢献を第三者が検証できるようにするには、次の三点に価値があると考える。
+1. **Experiments that can be repeated.** Publish how problems are generated, the rules that decide the answers, and concrete counterexamples, so that the evaluation itself can be checked.
+2. **Failures that help improve systems.** For example, separate "the search came back empty, so the record does not exist" from "there was enough information, but the system did not answer".
+3. **Conditions under which the hypothesis failed.** If a system names a gap correctly but does not go and get the information, that difference is itself an informative result.
 
-1. **問いを再現できる実験**を残す。問題の生成条件、正解を決める規則、結論が分かれる具体的な反例を公開し、評価の妥当性自体を検証できるようにする。
-2. **実装の改善に使える失敗例**を残す。例えば、検索結果が空のときに「記録が存在しない」と断定する誤りと、情報が十分でも回答を保留する誤りを分ける。開発者が検索やプロンプトの変更後に同じ条件で再評価できるようにする。
-3. **仮説が成立しなかった条件**を残す。欠損を正しく指摘できても情報を取りに行かない場合、その差自体が重要な知見になる。先行研究との重複、評価できなかった能力、再現手順を併記する。
+Early results should be judged by which behaviors they separate under which conditions, compared with [related work](./related-work.md). Each experiment should be useful on its own.
 
-初期の成果は、[先行研究](./related-work.md)と比較しながら、どの条件でどの行動を識別できたかで評価する。長期的な問いを視野に入れつつ、個々の実験が独立して利用できることを重視する。
-
-関連資料は[研究の問い](./research-questions.md)、[評価指標](../spec/metrics.md)、[解釈上の制約](../planning/limitations.md)を参照。
+See also the [research questions](./research-questions.md), [metrics](../spec/metrics.md), and [limitations](../planning/limitations.md).

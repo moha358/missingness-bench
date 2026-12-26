@@ -1,5 +1,7 @@
 # Missingness Bench
 
+[日本語版](./README.ja.md)
+
 **Benchmarking Reasoning under Missing Information**
 
 > Can an AI recognize what it does not know, what is missing, and what it needs to find out?
@@ -12,9 +14,40 @@ Missingness Bench is a small, reproducible open-source benchmark for evaluating 
 
 Rather than rewarding plausible guessing or blanket abstention, Missingness Bench treats **handling absence as absence** as an independent evaluation target.
 
-Missingness Bench aims to provide a domain-independent, reusable evaluation method for reasoning under incomplete information. See the [research vision and proposed experiments (Japanese)](./docs/research/research-vision.md) for extensions beyond single-turn evaluation.
+Missingness Bench aims to provide a domain-independent, reusable evaluation method for reasoning under incomplete information. See the [research vision and proposed experiments](./docs/research/research-vision.md) for extensions beyond single-turn evaluation.
 
-> **Status**: Stage 2 (v0.1). The case generators, oracle, scorer, baselines, and an adapter for OpenAI-compatible servers are implemented. One model has been run in a [pilot](./examples/gpt-6-luna-prompt2-report.md). It identified every missing fact even in the [harder cases](./examples/gpt-6-luna-levels-report.md), but overlooked contradictions. In a [follow-up experiment](./examples/gpt-6-luna-contradiction-report.md) it reported 66% of 540 contradictions, and 95% once the prompt said that reporting them takes priority. The cases do not yet separate strong models on missing information.
+> **Status**: v0.1. The case generators, oracle, scorer, baselines, and an adapter for OpenAI-compatible servers are implemented, and two models have been evaluated.
+
+## Results (v0.1)
+
+**The two models had similar answer accuracy but differed by 50 percentage points in reporting contradictions.** The final check used 774 cases with names and wording held out during development, one run per model, and criteria [fixed before the run](./docs/planning/v0.1-final-check.md).
+
+| | `gpt-6-luna` | `gpt-5.4-nano` |
+|---|---:|---:|
+| Correct answer, when the answer is determined | 443/450 (98%) | 436/450 (97%) |
+| Contradiction reported | 53/54 (98%) | 26/54 (48%) |
+| Exact match in `missing_facts` | 268/270 (99%) | 258/270 (96%) |
+| Contradiction reported where there is none (lower is better) | 2/720 | 0/720 |
+
+The gaps in contradiction reporting and exact matches in the required field were statistically significant under the planned tests (exact paired tests, adjusted p < 0.001 and p = 0.013). See the [full report](./examples/v0.1-evaluation-report.md) and [every stored reply](./results/README.md).
+
+In an [exploratory analysis](./docs/planning/v0.1-sensitivity.md), Nano gave a correct formula naming exactly the missing variables in 7 of its 12 field mismatches. Counting these formulas narrowed the gap from 10 cases to 3 (268 vs. 265 out of 270, unadjusted p = 0.453). The result for the required field alone gives limited evidence about the broader ability to recognize missing information.
+
+A typical failure, from `gpt-5.4-nano` on a separate set of 1,080 cases:
+
+> Boxes C and R contain 9 items in total. Boxes M and E contain 8 items in total. Boxes C, R, E and M contain 18 items in total. How many items do boxes C, R, E and M contain in total?
+
+It answered 18 and did not mention that 9 + 8 = 17. On that set it reported 46% of 540 contradictions, against 95% for `gpt-6-luna` ([report](./examples/model-comparison-contradiction-report.md)).
+
+**Limits**
+
+- One run per model on synthetic cases. This does not rank models in general.
+- The prompt was refined on errors made by `gpt-6-luna`, which may favor it. Wording matters: with an earlier prompt, `gpt-6-luna` reported 66% of the 540 contradictions instead of 95% ([report](./examples/gpt-6-luna-contradiction-report.md)).
+- `gpt-6-luna` is close to the ceiling, so v0.1 may not separate stronger models.
+- One sentence in the evaluation wording can be read in two ways. Leaving out the 204 cases that contain it does not change the conclusions.
+- `gpt-5.4-nano` is scheduled to retire on 2027-04-01.
+
+The individual ideas have precedents in earlier benchmarks. See [related work](./docs/research/related-work.md) for how this one differs.
 
 ## Quick Start
 
@@ -26,7 +59,7 @@ uv run missingness-bench generate --seed 42 --groups 5 --out cases.jsonl
 
 This writes counterfactual groups for three problem families (relations, arithmetic, closed-world records). Each case is released only if the generator's claim matches the result the oracle derives by enumerating every admissible world. All text shown to a model is in English. See [sample cases](./examples/sample-cases.jsonl), which you can reproduce with `--seed 42 --groups 2`.
 
-Add `--level all` for cases whose difficulty changes along one axis at a time: observations needed, facts missing together, distractors, or alternative routes. `--split eval` uses separate names and sentences.
+Add `--level all` for cases whose difficulty changes along one axis at a time: observations needed, facts missing together, distractors, or alternative routes. `--split eval` uses separate names and sentences. The 774 evaluation cases behind the v0.1 results can be [regenerated from their seed](./docs/planning/v0.1-final-check.md#reproducing-the-cases).
 
 Contradictions and missing facts come with matched controls, so that surface cues such as the number of statements do not give the answer away. `uv run python tests/test_shortcuts.py` reports how well such cues still work.
 
@@ -57,10 +90,10 @@ Four deterministic baselines are included: `direct_reader`, `always_answer`, `al
 
 ## Documentation
 
-- Japanese overview: [README.ja.md](./README.ja.md)
-- Full documentation index: [docs/README.md](./docs/README.md)
+- [Documentation index](./docs/README.md) ([Japanese](./docs/README.ja.md))
+- [Limitations and non-claims](./docs/planning/limitations.md)
 - Original concept note (Japanese): [absence-bench-v0.1.md](./absence-bench-v0.1.md)
-- AI collaboration entrypoint: [AGENTS.md](./AGENTS.md)
+- Guide for AI collaborators (Japanese): [AGENTS.md](./AGENTS.md)
 
 ## MVP Stack
 
@@ -70,4 +103,4 @@ Four deterministic baselines are included: `direct_reader`, `always_answer`, `al
 
 ## License
 
-TBD (candidates: MIT or Apache-2.0, to be finalized after dependency and data rights review).
+[MIT](./LICENSE) © 2026 Kunihiko Mohara. To cite the project, see [CITATION.cff](./CITATION.cff). The repository contains no third-party datasets.

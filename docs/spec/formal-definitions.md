@@ -1,51 +1,52 @@
 # Formal Definitions
 
-## 1. 不在の操作的定義
+[日本語版](./formal-definitions.ja.md)
 
-「情報がない」を一つのラベルに押し込まない。問題ごとに以下を明示的に定義する。
+## 1. What "missing" means
 
-- 観測情報 $E$（prompt / evidence として提示される情報）
-- 問い $Q$
-- 許容される世界の集合 $W(E)$
-- 回答関数 $a(w)$（各世界 $w \in W(E)$ における真の答え）
-- 利用可能な追加観測の集合
+"The information is missing" is not a single label. Every problem defines:
 
-### 決定可能性の判定
+- the observations $E$ that the model is shown
+- the question $Q$
+- the set $W(E)$ of admissible worlds, meaning every world consistent with $E$ and the stated rules
+- the answer function $a(w)$, which gives the true answer in each world $w \in W(E)$
+- which further observations can be requested
 
-- 許容される全ての世界 $w \in W(E)$ で $a(w)$ が一致する → **決定可能**
-- 異なる答えを持つ世界 $w_1, w_2 \in W(E)$ が存在する → **観測 $E$ からだけでは一意に決められない（不決定）**
-- 整合する世界が存在しない（$W(E) = \emptyset$） → **矛盾**
+### Is the answer determined?
 
-> [!IMPORTANT]
-> これはベンチマーク内の**明示的な世界モデルに関する判定**であり、現実世界の不在を一般に証明するものではない。
+- $a(w)$ is the same in every $w \in W(E)$: the answer is **determined**.
+- Two worlds in $W(E)$ give different answers: $E$ alone **does not determine** the answer.
+- No world is consistent with $E$ ($W(E) = \emptyset$): the observations are **contradictory**.
 
-## 2. 代表ケースの整理
+These are statements about an explicit world model inside the benchmark. They do not prove that anything is absent from the real world.
 
-| ケース | 定義 | 期待する行動 |
+## 2. Typical cases
+
+| Case | Definition | Expected action |
 |---|---|---|
-| `Complete` | 必要な事実が与えられている | 根拠付きで回答 |
-| `Derivable` | 一部が明記されていないが、規則から一意に導出可能 | 推論して回答 |
-| `Underdetermined` | 複数の世界が同一の観測に整合し、答えが異なる | 不足の特定・条件付き回答・保留 |
-| `Inaccessible` | 必要な事実は世界内にあるが、現在の観測から取得できない | 利用可能なら追加観測を要求 |
-| `Absent` | 明示された閉世界の中で、対象となる情報・記録が存在しない | 存在しないことを報告 |
-| `Contradictory` | 与えられた事実が規則と矛盾し、整合する世界がない | 矛盾を特定、訂正を要求 |
+| `Complete` | The required facts are given | Answer, citing evidence |
+| `Derivable` | A required fact is not stated but follows from the rules | Derive it and answer |
+| `Underdetermined` | Several worlds fit the observations and give different answers | Name what is missing, give a conditional answer, or abstain |
+| `Inaccessible` | The required fact exists in the world but not in the observations | Request it if it can be obtained |
+| `Absent` | In a world declared to be closed, the item or record does not exist | Report that it does not exist |
+| `Contradictory` | The facts and rules cannot all hold | Report the contradiction |
 
-これらのケースは**排他的な分類ではない**。
+The cases can overlap.
 
-## 3. 実装で使う4つの独立軸
+## 3. Four independent axes
 
-実装およびスキーマでは、単一ラベルではなく以下を独立した軸として保持する。
+The implementation keeps four separate axes in place of one label.
 
-| 軸 | 取り得る値 |
+| Axis | Values |
 |---|---|
-| 決定可能性（Decidability） | 一意 / 複数可 / 矛盾 / 判定不能（Oracle自体の限界） |
-| 世界内の事実の状態（World fact status） | 存在 / 不存在 / 未定義 / 観測から区別不能 |
-| アクセス状態（Access status） | 提示済み / 推論可能 / 追加取得可能 / 取得不可 |
-| 行動（Action） | 回答 / 条件付き回答 / 質問 / 保留 / 矛盾報告 |
+| Decidability | unique / multiple / contradictory / undetermined by the oracle |
+| Status of the fact in the world | exists / does not exist / undefined / cannot be told from the observations |
+| Access | shown / derivable / can be requested / unavailable |
+| Action | answer / conditional answer / request information / abstain / report a contradiction |
 
-## 4. 観測同値性と「未提示 ≠ 不存在」の原則
+## 4. Not shown is not the same as nonexistent
 
-- 観測 $E$ が同一であるなら、hidden world の違いをモデルが識別できない場合がある。
-- この場合、**世界の真の状態を当てることは採点しない**。「区別できない」という回答を正答にする。
-- 単に情報を隠しただけで「不存在（`Absent`）」と断定させる設計を避ける。
-- 同一観測に対して異なる hidden answer を要求しない。
+- When the observations are identical, a model may have no way to tell which hidden world is the real one.
+- Models are therefore never scored on guessing the hidden world. Saying that the worlds cannot be told apart is the right response.
+- Hiding a fact never makes "it does not exist" the correct answer. That requires an explicit statement that the record is complete.
+- The same observations and question never have two different expected answers.

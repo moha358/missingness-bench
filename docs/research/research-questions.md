@@ -1,33 +1,29 @@
 # Research Questions
 
-[研究の展望と実験案](./research-vision.md)では、以下の問いを段階的に検証するための実験案を扱う。
-
-## 核心の問い
+[日本語版](./research-questions.ja.md)
 
 > Can an AI recognize what it does not know, what is missing, and what it needs to find out?
 
-AIの評価は「与えられた情報から正しい回答を生成できるか」に偏りがちだが、現実世界では情報が完全に与えられることは稀である。本プロジェクトは、不確かな情報をもっともらしい値に補完する能力と、**不在を不在のまま扱う能力**を区別し、後者を独立した評価対象とする。
+Evaluations tend to ask whether a model can produce the right answer from the information given. In practice, information is rarely complete. This project separates the ability to fill gaps with plausible values from the ability to leave a gap as a gap, and evaluates the second on its own. The [research vision](./research-vision.md) describes the background.
 
-## MVPで扱う問い（短期）
+## Questions for v0.1
 
-1. 目的に対して**決定可能（Complete / Derivable）**か、**不決定（Underdetermined / Inaccessible）**か、**矛盾（Contradictory）**しているかを区別できるか。
-2. 観測されていないだけの事象と、明示された閉世界の中で**存在しない（Absent）**事象を混同せず扱えるか。
-3. 答えが決まらないとき、**不足している事実の集合**を適切に特定し、無関係な情報の欠落に過剰反応しないか。
-4. 推論・条件付き回答・情報要求・保留・矛盾報告のうち、目的に照らして適切な行動を選択できるか。
-5. 無関係な情報の削除に不変で、必要な情報の削除に正しく反応するか（ペア・反事実一貫性）。
+1. Can a model tell whether the answer is determined, undetermined, or ruled out by a contradiction?
+2. Can it keep "not observed" apart from "does not exist" in an explicitly closed world?
+3. When the answer is not determined, can it name the facts that are missing without overreacting to irrelevant gaps?
+4. Can it choose a suitable action: answer, answer conditionally, request information, abstain, or report a contradiction?
+5. Do its replies stay the same when irrelevant information is removed, and change when required information is?
 
-## 長期的な研究の問い
+## Longer-term questions
 
-- 知識の不足、観測の不足、世界そのものの未確定性を区別できるか。
-- 与えられていない情報を、残存する情報の構造から発見できるか。
-- 不足を認識したとき、目的に対して最も有用な追加観測を選択できるか。
-- 外部から課題や報酬を与えられない場合にも、自身の知識の欠落を検出し、情報獲得への内発的な動機を形成し得るか。
+- Can a system separate gaps in its knowledge, gaps in its observations, and matters the world itself has not settled?
+- Can it discover that something is missing from the structure of what remains?
+- Having noticed a gap, can it choose the most useful next observation?
+- Without an external task or reward, can it notice gaps in its own knowledge and come to seek information?
 
-> [!NOTE]
-> 初期ベンチマークへの成功は、内発的な動機・欲望や自我の存在を示すものではない。
+Success on this benchmark is not evidence of intrinsic motivation, desire, or selfhood.
 
-## 位置付け
+## Position
 
-- 基礎研究としての問いと、業務AIの信頼性評価の両方に価値を持たせる。
-- 特定のLLMやプロンプト方式に限定せず、RAG・エージェント・独立した推論器も接続可能にする。
-- CAD関連OSSとは独立に公開する。共通するのは「欠落・前提・根拠を明示して検証する設計思想」である。
+- The work should be useful both as independent research and for judging the reliability of AI at work.
+- It is not tied to one language model or prompting method. RAG systems, agents, and other reasoners can be connected.

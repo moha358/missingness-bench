@@ -2,12 +2,12 @@
 
 ## 1. 公開前チェック
 
-- [x] プロジェクト名を **`Missingness Bench`**（`missingness-bench`）へ改称（既存 `AbsenceBench` / `arXiv:2506.11440` との重複回避。[related-work.md](../research/related-work.md) を参照）
-- [ ] 先行研究・既存評価セットとの重複と差分の記述完了（一次論文のライセンス・採点詳細の最終確認含む。[related-work.md](../research/related-work.md)）
-- [ ] ライセンス確定（候補: MIT / Apache-2.0）および依存関係・データの権利確認
-- [ ] APIキー・顧客データ・個人情報がリポジトリに含まれていないことを確認
-- [ ] 公開シードと評価用シード／テンプレートの分離確認
-- [ ] 採点器・Oracleの独立チェックおよびテスト通過
+- [x] プロジェクト名を **`Missingness Bench`**（`missingness-bench`）へ改称（既存 `AbsenceBench` / `arXiv:2506.11440` との重複回避。[related-work.md](../research/related-work.ja.md) を参照）
+- [x] 先行研究・既存評価セットとの重複と差分の記述完了（2026-12-27。CLARPAIR の論文本文だけは未確認。[related-work.md](../research/related-work.ja.md)）
+- [x] ライセンス確定（MIT）および依存関係・データの権利確認（実行時の依存は MIT と PSF-2.0。第三者のデータは含まない）
+- [x] APIキー・顧客データ・個人情報がリポジトリに含まれていないことを確認（2026-12-27、パターン検索。公開の直前にも再確認する）
+- [x] 公開シードと評価用シード／テンプレートの分離確認（最終確認の774件は、開発用と文章も固有名も重複なし）
+- [x] 採点器・Oracleの独立チェックおよびテスト通過（2026-12-27、237件）
 
 ## 2. チャネル別の発信方針
 

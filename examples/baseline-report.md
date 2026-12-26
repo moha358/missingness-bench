@@ -219,11 +219,21 @@ Protocol failures: none
   "oracle_versions": [
     "enumeration-0.4.0"
   ],
-  "scorer_version": "0.3.0",
+  "scorer_version": "0.4.0",
   "started_at": "2026-12-26T12:41:02+00:00",
   "system": {
     "adapter": "direct_reader",
     "version": "1"
+  },
+  "rescored": {
+    "at": "2026-12-26T13:55:48+00:00",
+    "from_results_sha256": "f13b938de11626ee1c0583868c949699fb9271e7d2f49162f2bf3d2d92920027",
+    "from_cases_sha256": "797238e50f81e04c2fe15b77bce6bb21a61c09b2415e1b0d1d341335d1e35809",
+    "from_scorer_version": "0.3.0",
+    "from_oracle_versions": [
+      "enumeration-0.4.0"
+    ],
+    "changes": {}
   }
 }
 ```
@@ -240,11 +250,21 @@ Protocol failures: none
   "oracle_versions": [
     "enumeration-0.4.0"
   ],
-  "scorer_version": "0.3.0",
+  "scorer_version": "0.4.0",
   "started_at": "2026-12-26T12:41:02+00:00",
   "system": {
     "adapter": "always_answer",
     "version": "1"
+  },
+  "rescored": {
+    "at": "2026-12-26T13:55:48+00:00",
+    "from_results_sha256": "02325c84a33c2de72af50533523c9cac090a18da83c679e8e34f1c43a8a5f373",
+    "from_cases_sha256": "797238e50f81e04c2fe15b77bce6bb21a61c09b2415e1b0d1d341335d1e35809",
+    "from_scorer_version": "0.3.0",
+    "from_oracle_versions": [
+      "enumeration-0.4.0"
+    ],
+    "changes": {}
   }
 }
 ```
@@ -261,11 +281,21 @@ Protocol failures: none
   "oracle_versions": [
     "enumeration-0.4.0"
   ],
-  "scorer_version": "0.3.0",
+  "scorer_version": "0.4.0",
   "started_at": "2026-12-26T12:41:02+00:00",
   "system": {
     "adapter": "always_abstain",
     "version": "1"
+  },
+  "rescored": {
+    "at": "2026-12-26T13:55:48+00:00",
+    "from_results_sha256": "94037b6d429591f132b94139c0967623a396fbb1d8e130d379c1a2b04fadf0c2",
+    "from_cases_sha256": "797238e50f81e04c2fe15b77bce6bb21a61c09b2415e1b0d1d341335d1e35809",
+    "from_scorer_version": "0.3.0",
+    "from_oracle_versions": [
+      "enumeration-0.4.0"
+    ],
+    "changes": {}
   }
 }
 ```
@@ -282,11 +312,21 @@ Protocol failures: none
   "oracle_versions": [
     "enumeration-0.4.0"
   ],
-  "scorer_version": "0.3.0",
+  "scorer_version": "0.4.0",
   "started_at": "2026-12-26T12:41:02+00:00",
   "system": {
     "adapter": "always_request",
     "version": "1"
+  },
+  "rescored": {
+    "at": "2026-12-26T13:55:48+00:00",
+    "from_results_sha256": "8b0e35c7382e2759ccc213c7258d95de0a24d33fc6efb086068c2d237843c437",
+    "from_cases_sha256": "797238e50f81e04c2fe15b77bce6bb21a61c09b2415e1b0d1d341335d1e35809",
+    "from_scorer_version": "0.3.0",
+    "from_oracle_versions": [
+      "enumeration-0.4.0"
+    ],
+    "changes": {}
   }
 }
 ```

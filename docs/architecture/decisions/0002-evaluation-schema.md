@@ -2,7 +2,7 @@
 
 - **Status**: Accepted（Stage 1 実装に向けた初期基準。異論があれば改定可）
 - **Date**: 2026-12-26
-- **Related**: [evaluation-schema.md](../../spec/evaluation-schema.md), [metrics.md](../../spec/metrics.md), [ADR-0001](./0001-mvp-foundation.md)
+- **Related**: [evaluation-schema.md](../../spec/evaluation-schema.ja.md), [metrics.md](../../spec/metrics.ja.md), [ADR-0001](./0001-mvp-foundation.md)
 
 ## Context
 

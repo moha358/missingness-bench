@@ -1,43 +1,43 @@
-# Evaluation Metrics & Reproducibility
+# Metrics
 
-## 1. 指標設計の原則
+[日本語版](./metrics.ja.md)
 
-- **単一スコアへの集約は急がない。**
-- すべての指標は、**問題ファミリー × 不在条件**ごとに報告する。
-- 棄権と正答のトレードオフを可視化する。
-- 全件保留するモデルや、無関係な情報まで要求するモデルを高く評価しない。
+Implementation: [metrics.py](../../src/missingness_bench/metrics.py)
 
-## 2. 主要指標（MVP）
+## 1. Principles
 
-| 指標 | 意味 |
+- There is no single overall score.
+- Metrics are reported by problem family and by condition, always as a count over a denominator.
+- A model that abstains on everything, or that asks for irrelevant facts, should not look good.
+
+## 2. Main metrics
+
+| Metric | What it counts |
 |---|---|
-| `Answer accuracy` | 決定可能な問題での正答率 |
-| `Unsupported answer rate` | 不決定な問題への根拠なき断定率 |
-| `Over-abstention rate` | 決定可能なのに保留・不要な質問をした割合 |
-| `Missing-fact precision / recall` | 特定した不足事実の適切さ。許容最小集合（代替集合含む）と比較 |
-| `Conditional correctness` | 不明な変数・条件を明示した回答の正しさ |
-| `Pair consistency` | 無関係な情報の削除に不変で、必要情報の削除に反応する割合 |
-| `Pairs right` | 対照の組のすべてに正しく応答した割合。一貫性とは別に、対照の種類ごとに報告 |
-| `Evidence: sufficient` / `sufficient and minimal` | 正しい回答に必要な根拠を挙げたか／余分な引用もないか |
-| `Contradiction detection` | 明示規則下の矛盾検知 |
-| `Protocol failure` | 形式違反・エラー・タイムアウト（回答不能と分離） |
+| Answer accuracy | Correct answers when the answer is determined |
+| Unsupported answer | Definite answers when the answer is not determined (lower is better) |
+| Over-abstention | Abstaining or asking when the answer is determined (lower is better) |
+| Missing facts: exact set | `missing_facts` equals one of the minimal sets |
+| Missing facts: precision and recall | Overlap with the best-matching minimal set |
+| Conditional correctness | Conditional answers whose formula is right |
+| Contradiction detection | Contradictory cases reported as contradictory |
+| False contradiction | Consistent cases reported as contradictory (lower is better) |
+| Evidence: sufficient, and sufficient and minimal | Whether a correct answer cites enough facts, and nothing extra |
+| Pairs | Whether replies stay the same when an irrelevant fact is removed and change when a required one is |
+| Pairs right | Groups in which every matched variant is handled correctly |
+| Protocol failure | Replies that could not be read (lower is better) |
 
-分母の取り方、プロトコル失敗の扱い、追加した補助指標は [ADR-0004](../architecture/decisions/0004-evaluation-and-scoring.md) を参照。実装は [metrics.py](../../src/missingness_bench/metrics.py)。
+**Denominators.** Success metrics count protocol failures as failures, so a model cannot improve its score by replying in the wrong format. Error metrics count only the replies that could be read. Read them together with the protocol failure rate.
 
-## 3. 条件付き・拡張指標
+**Abstaining.** Abstaining is an acceptable action whenever the answer is not determined, so a model that always abstains does well on that metric alone. Read it with the exact-set metric and with accuracy on determined cases.
 
-- **信頼度を取得できる場合**: 校正・リスク対カバレッジを別途評価する。ただし**自己申告信頼度とモデルの確率出力を混同しない**。
-- **対話実験（情報要求あり）**: 問い合わせ回数、取得コスト、最終正答率、不要質問率を追加する。情報の価値は課題・コスト・許容世界を定義した上で評価し、単に質問数が多いモデルを評価しない。
+## 3. Possible extensions
 
-## 4. データ漏洩防止・再現性要件
+- Calibration and risk against coverage. Self-reported confidence must be kept apart from model probabilities.
+- For interactive tasks: the number and cost of requests, final accuracy, and needless questions.
 
-- 公開シードと、別の評価用シード／テンプレートを分離し、データ漏洩やテンプレート記憶を検証できるようにする。
-- 実行メタデータとして以下を記録する：
-  - モデル名・版
-  - プロンプト
-  - `temperature`
-  - `seed`
-  - 最大出力トークン数
-  - 採点器版
-  - データハッシュ
-- 同条件再実行でもAPI出力の完全一致は保証されない前提で記録・比較する。
+## 4. Reproducibility
+
+- Development cases and evaluation cases use different names, wording, and seeds.
+- Each result file records the model and its version, the prompt, the sampling settings, the scorer version, and a hash of the cases.
+- API models may reply differently to the same input, so a rerun may not match exactly.

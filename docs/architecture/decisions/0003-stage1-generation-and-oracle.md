@@ -4,7 +4,7 @@
 - **Date**: 2026-12-26
 - **Revised**: 2026-12-26（[Stage 1 レビュー](../../planning/stage1-review.md)を受けて、条件付き回答の扱い、対照ペア、問題文の言語を改定）
 - **Amended**: 2026-12-26（ユーザー承認。§3で、整数以外の答えにも未知の事実1つによる条件付き回答を認めた。[経緯](../../planning/stage2-implementation-review.md)のC）
-- **Related**: [ADR-0002](./0002-evaluation-schema.md), [formal-definitions.md](../../spec/formal-definitions.md), [problem-families.md](../../spec/problem-families.md)
+- **Related**: [ADR-0002](./0002-evaluation-schema.md), [formal-definitions.md](../../spec/formal-definitions.ja.md), [problem-families.md](../../spec/problem-families.ja.md)
 
 ## Context
 

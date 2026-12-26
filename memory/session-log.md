@@ -4,6 +4,50 @@
 
 ---
 
+## 2026-12-27 — 公開準備：MIT、シード、先行研究、英語版
+
+- MITライセンスを追加し、評価用シードを公開（作り直した問題の SHA-256 が一致）。公開向けの13文書を英語版と日本語版に分けた。
+- 先行研究を一次資料で確認し、近い研究として Ask, Condition or Abstain（EMNLP 2026）と AskBench を追加。個々の要素に先例があることを明記した。
+- 追加分析のコードを文書から `scripts/sensitivity.py` に移した。`src/` は変更なし。
+- 著作権者名を設定し、`CITATION.cff` と応答データの説明を追加（D-0024）。
+
+## 2026-12-27 — v0.1 の探索的分析
+
+- [追加分析と再集計手順](../docs/planning/v0.1-sensitivity.ja.md)を追加。保存済みデータで掲載コードを検証し、日英READMEと関連資料に反映した。
+- 指定欄では10件差、正しい式の変数集合も認めると3件差。矛盾報告を3問とも維持したのはプロンプト3で157組対25組。台帳の全件条件に正答数の差が集中した。
+- 新たなモデル呼び出し、採点器・事前基準・保存結果の変更なし。v0.2 の案は未決定。
+
+## 2026-12-27 — v0.1 の最終確認とまとめ
+
+- 完了条件を先に決め（D-0021）、評価用の774件を2モデルで各1回実行（約0.65ドル）。4つの基準をすべて満たした（[結果](../docs/planning/v0.1-final-check.ja.md)）。
+- README（日英）を v0.1 の結果を中心に書き直し、判定用の `scripts/final_check.py` を追加。テスト237件が通過。`src/` は変更なし。
+- 評価用の文章に、2通りに読める文を1つ見つけた。結論は変わらず、修正は v0.2 で行う。
+- **次回**: ライセンスを決め、先行研究の一次論文を確認して公開する。
+
+## 2026-12-27 — `gpt-5.4-nano` での矛盾検知の追試
+
+- 1,080件をプロンプト 3 で1回実行（約0.55ドル、形式違反3件）。検知率は46%（`gpt-6-luna` は95%）、誤報0件（[結果](../docs/planning/contradiction-design.md#10-gpt-54-nano-での追試)）。
+- 集計用に `scripts/compare_contradiction_models.py` を追加。比較方法とハッシュは結果を見る前に記録した。`src/` は変更なし。結果は `results/gpt-5.4-nano-contradiction-p3.jsonl`。
+- **次回**: 欠損認識を難しくする設計に進むかを確認する。
+
+## 2026-12-26 — `gpt-5.4-nano` との比較
+
+- `gpt-5.4-nano-2026-03-17` で264件と774件を1回ずつ実行（約0.60ドル、形式の失敗0件）。正しい応答は232件と718件。矛盾の検知は10/18件と23/54件（[結果](../docs/planning/model-comparison.md)）。
+- 不正解88件をすべて分類。コードの変更はなし。結果は `results/gpt-5.4-nano-p3.jsonl` と `results/gpt-5.4-nano-levels-p3.jsonl`。
+- **次回**: 矛盾検知の1,080件を `gpt-5.4-nano` でも行うかを確認する。
+
+## 2026-12-26 — 記号とIDの両方を認める再採点
+
+- 採点器を 0.4.0 に更新（D-0020）。保存済みの全実行を再採点し、変わったのは取り違えの7件だけ。難易度つきの774件は、プロンプト 3 で771件が正しい応答（[結果](../docs/planning/difficulty-levels.md#採点器-040-での再採点)）。
+- テスト237件が通過。Oracleと問題ファイルは変更なし。再採点の結果は `results/*-s4.jsonl`。
+- **次回**: 比べるモデルを決める。
+
+## 2026-12-26 — プロンプト 3 への切り替えと再測定
+
+- 既定のプロンプトを 3 に変更（D-0019。2 の文面は変えずに残した）。264件は満点、774件は766件で正しい応答。矛盾の見落としは8件から1件に減少（[結果](../docs/planning/difficulty-levels.md#プロンプト-3-での再測定)）。約0.19ドル。
+- テスト234件が通過。残る不正解8件のうち5件は、記号とIDの取り違え。
+- **次回**: 取り違えの扱いと、次に調べることを確認する。
+
 ## 2026-12-26 — 矛盾検知の実験
 
 - **変更内容**: `generate --level contradiction`、`evaluate --prompt-version`、`contradictions` を実装し、プロンプト 3 を追加。既定のプロンプトは 2 のまま。
@@ -78,7 +122,7 @@
 - **目的**: Stage 1 実装前に `open-questions.md` のスキーマ論点を確定し、ADRとして記録する。
 - **変更内容**:
   - [ADR-0002](../docs/architecture/decisions/0002-evaluation-schema.md) を作成（`action` 5種、`Pydantic v2`、`explanation` 任意、`ast` ベース軽量式同値判定、`confidence` と `confidence_source` の分離）。
-  - [docs/spec/evaluation-schema.md](../docs/spec/evaluation-schema.md)、[docs/README.md](../docs/README.md) を更新。
+  - [docs/spec/evaluation-schema.md](../docs/spec/evaluation-schema.ja.md)、[docs/README.md](../docs/README.ja.md) を更新。
   - [memory/decisions.md](./decisions.md)（D-0010）、[memory/open-questions.md](./open-questions.md)、[memory/project-state.md](./project-state.md) を更新。
 - **残課題 / 次回**:
   - Stage 1 実装：`pyproject.toml`、`src/missingness_bench/schemas.py`、1ファミリー目の生成器・Oracle・テストの作成。
@@ -103,7 +147,7 @@
 
 - **目的**: 既存ベンチマークとの重複・差分および「Absence Bench」名称重複を調査し、`docs/research/related-work.md` に整理する。
 - **変更内容**:
-  - [docs/research/related-work.md](../docs/research/related-work.md) を更新（`AbsenceBench`, `AbstentionBench`, `QuestBench`, `CLAMBER`, `CLARPAIR`, `ClarifyCodeBench`, `TruthfulQA/SimpleQA`, `Calibration/Selective Prediction` を比較整理）。
+  - [docs/research/related-work.md](../docs/research/related-work.ja.md) を更新（`AbsenceBench`, `AbstentionBench`, `QuestBench`, `CLAMBER`, `CLARPAIR`, `ClarifyCodeBench`, `TruthfulQA/SimpleQA`, `Calibration/Selective Prediction` を比較整理）。
   - [memory/open-questions.md](./open-questions.md)、[memory/project-state.md](./project-state.md)、[docs/publication/release-checklist.md](../docs/publication/release-checklist.md) を更新。
 - **重要な発見**:
   - 既存の **`AbsenceBench`**（`arXiv:2506.11440`, `harvey-fin/absence-bench`）が存在。テキスト列の欠落スパン検出（「逆 Needle-in-a-Haystack」）が対象で設計は異なるが、公開前にリネーム検討が必要。

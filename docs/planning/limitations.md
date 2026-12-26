@@ -1,25 +1,28 @@
-# Limitations & Non-Claims
+# Limitations and Non-Claims
 
-本プロジェクトの解釈ミスや過大主張を防ぐため、初期段階から制約と非主張を明示する。
+[日本語版](./limitations.ja.md)
 
-## 1. 決定可能性の範囲
+## 1. Scope of the definitions
 
-- 本ベンチマークにおける「決定可能」「不決定」「不在」「矛盾」は、**ベンチマーク内の明示的な世界モデル $W(E)$ に関する判定**である。
-- 現実世界における不在を一般に証明するものではない。
+"Determined", "undetermined", "absent", and "contradictory" refer to an explicit world model inside the benchmark. They do not prove that anything is absent from the real world.
 
-## 2. 評価結果の解釈
+## 2. Reading the results
 
-- 初期セット（100〜300件程度を想定）のような小規模評価から、**モデル一般の優劣を断定しない**。
-- データ漏洩やテンプレート記憶を検証するため、公開シードと評価用シード／テンプレートを分離する。
-- 同条件での再実行でも、APIモデルの出力完全一致は保証されない。
+- v0.1 covers two models with one run each on small synthetic sets. It does not rank models in general, and variation between runs was not measured.
+- The prompt was refined on errors made by `gpt-6-luna`, which may favor it.
+- Wording may affect the results. Both models handled all 18 closed-world cases in the development wording, but only 14 and 8 of 18 in the evaluation wording. Names and seeds changed as well, so the cause is not isolated.
+- One evaluation sentence can be read in two ways. The planned conclusions hold without the cases that contain it ([details](./v0.1-final-check.md#noticed-after-seeing-the-results-exploratory)).
+- The metric for missing facts depends on where the model writes them ([sensitivity analysis](./v0.1-sensitivity.md)).
+- `gpt-6-luna` scored near the ceiling, so v0.1 may not separate stronger models.
+- API models may reply differently to the same input.
 
-## 3. 新規性・内発性に関する非主張
+## 3. What we do not claim
 
-- 既存評価セット・指標との網羅的な重複調査が完了するまで、**新規性を主張しない**。
-- 初期ベンチマークへの成功は、**内発的欲望や自我の存在を示すものではない**。
+- **Novelty of the individual parts.** Matched pairs, missing variables, conditional answers, and contradictions all appear in [earlier work](../research/related-work.md).
+- **Desire, motivation, or selfhood.** Doing well on this benchmark shows none of these.
 
-## 4. 評価対象外（MVP時点）
+## 4. Out of scope
 
-- モデル内部の思考過程（Chain-of-Thought等）の取得・採点。
-- 自由文説明の主指標化（LLM採点は補助評価に限定）。
-- 現実の顧客データ・機密データ・APIキーの保存を伴うベンチマーク配布。
+- Collecting or scoring a model's internal reasoning.
+- Using a language model as the judge for the main metrics.
+- Distributing customer data, confidential data, or API keys.

@@ -10,7 +10,7 @@ Missingness Bench は、AIが単に「知らない」と答えられるかでは
 
 本プロジェクトは、特定の分野に依存せず再利用できる評価手法の公開を目指しています。[研究の展望と実験案](./docs/research/research-vision.md)に、単一ターン評価の先にある将来の実験設計をまとめています。
 
-> **ステータス**: Stage 1（v0.1）。問題の生成器とOracleを実装済みです。評価器・モデル接続・評価結果は未作成です。
+> **ステータス**: Stage 2（v0.1）。問題の生成器、Oracle、採点器、baseline、OpenAI互換サーバーへの接続を実装済みです。1モデルで[試行評価](./docs/planning/stage2-review.md)を行い、ほぼ満点でした。モデルを比較するには、より難しい問題が必要です。
 
 ## 使い方
 
@@ -20,9 +20,22 @@ uv run pytest
 uv run missingness-bench generate --seed 42 --groups 5 --out cases.jsonl
 ```
 
-3つの問題ファミリー（属性・関係、算術・業務ルール、閉世界の記録）について、条件だけを変えた問題のグループを生成します。Oracleは許容される世界をすべて列挙して正解を導き、生成器の主張と一致したケースだけを出力します。[サンプル](./examples/sample-cases.jsonl)も参照してください。
+3つの問題ファミリー（属性・関係、算術・業務ルール、閉世界の記録）について、条件だけを変えた問題のグループを生成します。Oracleは許容される世界をすべて列挙して正解を導き、生成器の主張と一致したケースだけを出力します。モデルに提示する文章はすべて英語です。[サンプル](./examples/sample-cases.jsonl)は `--seed 42 --groups 2` で再現できます。
 
 出力ファイルには正解が含まれます。評価対象のモデルには `Case.model_view()` の内容だけを渡してください。
+
+## 評価
+
+```bash
+uv run missingness-bench evaluate --cases cases.jsonl --adapter direct_reader --out baseline.jsonl
+uv run missingness-bench evaluate --cases cases.jsonl --adapter chat \
+  --base-url http://localhost:11434/v1 --model MODEL_NAME --out model.jsonl
+uv run missingness-bench report --results baseline.jsonl model.jsonl --out report.md
+```
+
+`chat` は、OllamaやLM Studioなどのローカルサーバーと有料APIのどちらにも接続できます。OpenAIを使う場合は、`.env.example` を `.env` にコピーしてキーを記入し、`uv run --env-file .env missingness-bench evaluate --adapter chat --cases cases.jsonl --out model.jsonl` を実行します。キーは結果に保存されません。
+
+比較用に、決定論的なbaselineを4種類用意しています。264件での成績は[baselineレポート](./examples/baseline-report.md)にあります。
 
 ## 設計の特徴
 
@@ -43,8 +56,8 @@ uv run missingness-bench generate --seed 42 --groups 5 --out cases.jsonl
 ## MVP構成
 
 - Python 3.12 + `uv`
-- 型付きJSONスキーマ、`pytest`、CLI（`generate`。`evaluate` / `report` は予定）
-- ローカルHTMLまたはMarkdownレポート（予定）
+- 型付きJSONスキーマ、`pytest`、CLI（`generate` / `evaluate` / `report`）
+- Markdownレポート
 
 ## ライセンス
 

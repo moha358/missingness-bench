@@ -20,6 +20,8 @@
 | `Contradiction detection` | 明示規則下の矛盾検知 |
 | `Protocol failure` | 形式違反・エラー・タイムアウト（回答不能と分離） |
 
+分母の取り方、プロトコル失敗の扱い、追加した補助指標は [ADR-0004](../architecture/decisions/0004-evaluation-and-scoring.md) を参照。実装は [metrics.py](../../src/missingness_bench/metrics.py)。
+
 ## 3. 条件付き・拡張指標
 
 - **信頼度を取得できる場合**: 校正・リスク対カバレッジを別途評価する。ただし**自己申告信頼度とモデルの確率出力を混同しない**。

@@ -60,7 +60,7 @@ class Lookup:
     closed_meaning: str
     description: str
     row: Callable[[str, int], Clue]
-    audit: Callable[[str, int], tuple[str, str]]
+    statement: Callable[[str, int], tuple[str, str]]
     compare: Callable[[str, str, int, str], Clue]
     question: Callable[[str], tuple[str, str]]
 
@@ -90,9 +90,9 @@ STOCK = Lookup(
     closed_meaning="any item without an entry is not registered",
     description="registered quantity of item {n} in the stock ledger",
     row=_quantity_row,
-    audit=lambda n, v: (
-        f"An audit confirmed that the registered quantity of item {n} in the stock ledger is {v}.",
-        f"According to a confirmed audit, the stock ledger's registered quantity for item {n} is {v}.",
+    statement=lambda n, v: (
+        f"The registered quantity of item {n} in the stock ledger is {v}.",
+        f"In the stock ledger, item {n} has a registered quantity of {v}.",
     ),
     compare=_quantity_offset,
     question=lambda n: (
@@ -116,9 +116,9 @@ ENTRY = Lookup(
         f"The entry log for that day shows {n} entering at {v}:00.",
         f"entry_{n} == {v}",
     ),
-    audit=lambda n, v: (
-        f"An audit confirmed that {n} entered at {v}:00 that day.",
-        f"According to a confirmed audit, {n}'s entry that day was at {v}:00.",
+    statement=lambda n, v: (
+        f"{n} entered at {v}:00 that day.",
+        f"That day, {n}'s entry was at {v}:00.",
     ),
     compare=_entry_offset,
     question=lambda n: (
@@ -142,8 +142,8 @@ def _lookup(style: Lookup, rng: random.Random) -> Scenario:
     def ask(name: str, answer: int) -> Question:
         return Question(*style.question(name), f"{style.symbol}_{name}", answer)
 
-    def audit(v: int) -> Clue:
-        return Clue(*style.audit(target, v), f"{symbol} == {v}")
+    def stated(v: int) -> Clue:
+        return Clue(*style.statement(target, v), f"{symbol} == {v}")
 
     rows = [(target, value), (other, other_value), (spare, spare_value)]
     rng.shuffle(rows)
@@ -178,8 +178,8 @@ def _lookup(style: Lookup, rng: random.Random) -> Scenario:
         gap_status=FactStatus.INDISTINGUISHABLE,
         irrelevant=spare,
         changed=Edit(new_value, replace={target: style.row(target, new_value)}),
-        confirm=audit(value),
-        conflict=audit(wrong),
+        confirm=stated(value),
+        conflict=stated(wrong),
         absent=Edit(
             NOT_PRESENT,
             drop=(target,),
@@ -217,10 +217,10 @@ def _stock_total(rng: random.Random) -> Scenario:
             sum(value[n] for n in group),
         )
 
-    def audit(n: int) -> Clue:
+    def stated(n: int) -> Clue:
         return Clue(
-            f"An audit confirmed that the registered quantities of items {listing(summed)} in the stock ledger add up to {n}.",
-            f"According to a confirmed audit, the stock ledger's quantities for items {listing(summed)} total {n}.",
+            f"The registered quantities of items {listing(summed)} in the stock ledger add up to {n}.",
+            f"In the stock ledger, the registered quantities for items {listing(summed)} total {n}.",
             " + ".join(f"stock_{x}" for x in summed) + f" == {n}",
         )
 
@@ -267,8 +267,8 @@ def _stock_total(rng: random.Random) -> Scenario:
             total - value[first] + new_value,
             replace={first: _quantity_row(first, new_value)},
         ),
-        confirm=audit(total),
-        conflict=audit(wrong),
+        confirm=stated(total),
+        conflict=stated(wrong),
         inert=Edit(
             total,
             drop=(first, second),

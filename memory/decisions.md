@@ -14,4 +14,6 @@
 | D-0008 | 2026-12-26 | 特定業界に限定せず、分野横断で検証・再利用できる汎用研究として公開する。リーガルAIは応用例の一つ。 | Accepted | [研究の展望](../docs/research/research-vision.md) |
 | D-0009 | 2026-12-26 | 既存 `AbsenceBench`（`arXiv:2506.11440`）との重複を避けるため、プロジェクト名・ディレクトリを **`Missingness Bench`**（`missingness-bench` / パッケージ名 `missingness_bench`）に改称する | Accepted | [related-work.md](../docs/research/related-work.md) |
 | D-0010 | 2026-12-26 | MVP評価スキーマを確定：`action` 5種、`Pydantic v2`、`explanation` 任意、`ast` ベースの軽量式同値判定、`confidence` と `confidence_source` の分離 | Accepted | [ADR-0002](../docs/architecture/decisions/0002-evaluation-schema.md) |
-| D-0011 | 2026-12-26 | Stage 1 の生成・Oracle規則：有限世界の全列挙、生成器との照合、許容行動の決め方、`"not_present"` | Proposed（確認待ち） | [ADR-0003](../docs/architecture/decisions/0003-stage1-generation-and-oracle.md) |
+| D-0011 | 2026-12-26 | Stage 1 の生成・Oracle規則：有限世界の全列挙、生成器との照合、許容行動の決め方、`"not_present"` | Accepted | [ADR-0003](../docs/architecture/decisions/0003-stage1-generation-and-oracle.md) |
+| D-0012 | 2026-12-26 | モデルに提示する文章（観測・問い・カタログ）は英語とする（ユーザー指示） | Accepted | [ADR-0003](../docs/architecture/decisions/0003-stage1-generation-and-oracle.md) §9 |
+| D-0013 | 2026-12-26 | Stage 2 の採点規則：指標の分母、欠損認識・行動・内容の分離、形式の扱い、OpenAI互換接続、Markdownレポート | Proposed（確認待ち） | [ADR-0004](../docs/architecture/decisions/0004-evaluation-and-scoring.md) |

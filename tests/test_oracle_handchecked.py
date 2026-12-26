@@ -8,7 +8,7 @@ import pytest
 
 from missingness_bench import NOT_PRESENT
 from missingness_bench.expr import ExpressionError
-from missingness_bench.oracles import solve
+from missingness_bench.oracles import check_conditional_answer, solve
 from missingness_bench.schemas import Fact, Problem, Variable
 
 
@@ -49,12 +49,12 @@ def test_box_table_decidable(extra, query, answer, evidence):
 
 
 def test_box_table_total_is_undecidable():
-    wrong = ["10 + C", "A + B + C", "9", "9 + C - C"]
-    result = solve(problem(BOXES, BOX_FACTS, "A + B + C"), ["9 + C", "C + 3 * 3", *wrong])
+    result = solve(problem(BOXES, BOX_FACTS, "A + B + C"))
     assert result.decidability == "multiple"
     assert result.answer is None
     assert result.minimal_missing_sets == [["v(C)"]]
-    assert result.conditional_answers == ["9 + C", "C + 3 * 3"]
+    assert result.conditional_answers == ["9 + C"]
+    assert result.direct_lookup is False
     first, second = result.witness_worlds
     assert (first["A"], first["B"]) == (second["A"], second["B"]) == (3, 6)
     assert first["C"] != second["C"]
@@ -115,10 +115,76 @@ def test_absence_needs_a_closed_world():
     ],
 )
 def test_access_changes_the_acceptable_actions(access, actions, requests):
-    result = solve(problem(BOXES, BOX_FACTS, "A + B + C", access=access), ["9 + C"])
+    result = solve(problem(BOXES, BOX_FACTS, "A + B + C", access=access))
     assert set(result.acceptable_actions) == actions
     assert result.acceptable_requests == requests
     assert result.minimal_missing_sets == [["v(C)"]]
+
+
+TOTAL = problem(BOXES, BOX_FACTS, "A + B + C")
+
+
+@pytest.mark.parametrize("formula", ["9 + C", "C + 3 * 3", "C - -9", "2 * C + 9 - C"])
+def test_equivalent_formulas_are_accepted(formula):
+    assert check_conditional_answer(TOTAL, formula)
+
+
+@pytest.mark.parametrize(
+    "formula",
+    [
+        "10 + C",  # wrong
+        "A + B + C",  # restates the question although A and B are known
+        "9", "9 + C - D", "9 + C ** 1", "not a formula", "",
+    ],
+)
+def test_wrong_or_empty_formulas_are_rejected(formula):
+    assert not check_conditional_answer(TOTAL, formula)
+
+
+def test_restating_a_lookup_is_not_a_conditional_answer():
+    domains = {"X": range(5), "Y": range(5)}
+    lookup = problem(domains, ["Y == 1"], "X")
+    result = solve(lookup)
+    assert result.direct_lookup
+    assert result.conditional_answers == []
+    assert result.acceptable_actions == ["request_information", "abstain"]
+    assert not check_conditional_answer(lookup, "X")
+    # A formula in another unknown does add information: X = 4 - Y.
+    related = problem(domains, ["X + Y == 4"], "X")
+    assert solve(related).conditional_answers == ["4 + -1 * Y"]
+    assert check_conditional_answer(related, "4 - Y")
+    assert not check_conditional_answer(related, "X")
+
+
+def test_a_bare_unknown_can_be_a_useful_result():
+    # With A = B = 0, the total is simply C. That is a computed result.
+    total = problem(BOXES, ["A == 0", "B == 0"], "A + B + C")
+    assert solve(total).conditional_answers == ["C"]
+    assert check_conditional_answer(total, "C")
+
+
+def test_formulas_with_products_and_without_integer_form():
+    domains = {"P": range(4), "Q": range(4), "S": range(4)}
+    joint = solve(problem(domains, ["S == 2"], "P * Q + S"))
+    assert joint.minimal_missing_sets == [["v(P)", "v(Q)"]]
+    assert joint.conditional_answers == ["2 + P * Q"]
+    # B = 2A: A + B is 3A, but it has no integer formula in B alone.
+    halves = solve(problem(BOXES, ["B == 2 * A"], "A + B"))
+    assert halves.minimal_missing_sets == [["v(A)"], ["v(B)"]]
+    assert halves.conditional_answers == ["3 * A"]
+
+
+def test_zero_price_makes_the_unknown_quantity_irrelevant():
+    domains = {"P": range(4), "Q": range(4), "S": range(4)}
+    result = solve(problem(domains, ["P == 0", "S == 2"], "P * Q + S"))
+    assert (result.decidability, result.answer) == ("unique", 2)
+    assert result.access_status["v(Q)"] == "unspecified"
+
+
+def test_text_values_have_no_formula():
+    lookup = problem({"X": [1, 2, NOT_PRESENT], "Y": [1, 2]}, [], "X")
+    assert not check_conditional_answer(lookup, "Y")
+    assert solve(lookup).conditional_answers == []
 
 
 def test_access_status_axis():

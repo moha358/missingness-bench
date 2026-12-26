@@ -17,7 +17,7 @@ flowchart LR
 
 ## 2. ディレクトリ構成
 
-`adapters/`、`evaluator.py`、`report.py`、`configs/` は Stage 2 以降で作成する。
+`configs/` は必要になった時点で作成する。
 
 ```text
 missingness-bench/
@@ -31,7 +31,9 @@ missingness-bench/
     oracles/       # 世界の全列挙による判定
     verify.py      # 生成器とOracleの照合
     adapters/
-    evaluator.py
+    prompt.py      # モデルに渡す指示文
+    evaluator.py   # 応答の解析と1件ごとの採点
+    metrics.py     # 指標の集計
     report.py
     cli.py
   configs/
@@ -68,11 +70,13 @@ missingness-bench/
 
 ## 5. CLI
 
-`generate` は実装済み。`evaluate` と `report` は構想段階。
+`--adapter` には `direct_reader`、`always_answer`、`always_abstain`、`always_request`、`chat` を指定できる。`chat` はOpenAI互換サーバーに接続する。
 
 ```bash
 uv sync
 uv run missingness-bench generate --family arithmetic --seed 42 --groups 5 --out cases.jsonl
-uv run missingness-bench evaluate --cases cases.jsonl --adapter local --out results.jsonl
-uv run missingness-bench report --results results.jsonl --out report.html
+uv run missingness-bench evaluate --cases cases.jsonl --adapter direct_reader --out baseline.jsonl
+uv run missingness-bench evaluate --cases cases.jsonl --adapter chat \
+  --base-url http://localhost:11434/v1 --model MODEL_NAME --out model.jsonl
+uv run missingness-bench report --results baseline.jsonl model.jsonl --out report.md
 ```

@@ -44,9 +44,7 @@ def _boxes(rng: random.Random) -> Scenario:
 
     def gap(*drop: str) -> dict:
         known, terms, sets = 0, [], [[]]
-        if "a" in drop and "b" in drop:
-            terms, sets = [a_name, b_name], [[a_name, b_name]]
-        elif "a" in drop:
+        if "a" in drop:
             # The rule for the second box survives, so either count settles both.
             terms, sets = [f"{factor + 1} * {a_name}"], [[a_name], [b_name]]
         elif "b" in drop:
@@ -61,7 +59,9 @@ def _boxes(rng: random.Random) -> Scenario:
             drop=drop, missing_sets=sets, conditional=" + ".join([str(known), *terms])
         )
 
-    first, second = rng.sample("abc", 2)
+    # Without "a" or "b", the count of the second box is one valid thing to ask for.
+    # Pairing either with "c" keeps a single guess from fitting both gaps.
+    first, second = rng.sample([rng.choice("ab"), "c"], 2)
     target = {"a": a_name, "b": b_name, "c": c_name}[first]
     unknown = [a_name, b_name] if first == "a" else [target]
     delta = value[target] - d

@@ -14,7 +14,7 @@ Rather than rewarding plausible guessing or blanket abstention, Missingness Benc
 
 Missingness Bench aims to provide a domain-independent, reusable evaluation method for reasoning under incomplete information. See the [research vision and proposed experiments (Japanese)](./docs/research/research-vision.md) for extensions beyond single-turn evaluation.
 
-> **Status**: Stage 1 (v0.1). The case generators and the oracle are implemented. The evaluator, model adapters and benchmark results do not exist yet.
+> **Status**: Stage 2 (v0.1). The case generators, oracle, scorer, baselines, and an adapter for OpenAI-compatible servers are implemented. One model has been run as a [pilot](./examples/gpt-6-luna-report.md). It nearly saturates the current cases, so harder cases are needed before comparing models.
 
 ## Quick Start
 
@@ -24,9 +24,24 @@ uv run pytest
 uv run missingness-bench generate --seed 42 --groups 5 --out cases.jsonl
 ```
 
-This writes counterfactual groups for three problem families (relations, arithmetic, closed-world records). Each case is released only if the generator's claim matches the result the oracle derives by enumerating every admissible world. Problem texts are currently in Japanese. See [sample cases](./examples/sample-cases.jsonl).
+This writes counterfactual groups for three problem families (relations, arithmetic, closed-world records). Each case is released only if the generator's claim matches the result the oracle derives by enumerating every admissible world. All text shown to a model is in English. See [sample cases](./examples/sample-cases.jsonl), which you can reproduce with `--seed 42 --groups 2`.
+
+Contradictions and missing facts come with matched controls, so that surface cues such as the number of statements do not give the answer away. `uv run python tests/test_shortcuts.py` reports how well such cues still work.
 
 The JSONL contains the gold answers. Pass only `Case.model_view()` to a system under test.
+
+## Evaluate a System
+
+```bash
+uv run missingness-bench evaluate --cases cases.jsonl --adapter direct_reader --out baseline.jsonl
+uv run missingness-bench evaluate --cases cases.jsonl --adapter chat \
+  --base-url http://localhost:11434/v1 --model MODEL_NAME --out model.jsonl
+uv run missingness-bench report --results baseline.jsonl model.jsonl --out report.md
+```
+
+The `chat` adapter works with local servers such as Ollama or LM Studio, and with paid APIs. To use OpenAI, copy `.env.example` to `.env`, fill in the key, and run `uv run --env-file .env missingness-bench evaluate --adapter chat --cases cases.jsonl --out model.jsonl`. The key is never written to the results.
+
+Four deterministic baselines are included: `direct_reader`, `always_answer`, `always_abstain`, and `always_request`. Their scores on 264 cases are in the [baseline report](./examples/baseline-report.md).
 
 ## Core Design Principles
 
@@ -46,8 +61,8 @@ The JSONL contains the gold answers. Pass only `Case.model_view()` to a system u
 ## MVP Stack
 
 - Python 3.12 + `uv`
-- Typed JSON schemas, `pytest`, CLI (`generate`; `evaluate` and `report` are planned)
-- Local HTML/Markdown reporting (planned)
+- Typed JSON schemas, `pytest`, CLI (`generate` / `evaluate` / `report`)
+- Markdown reports
 
 ## License
 

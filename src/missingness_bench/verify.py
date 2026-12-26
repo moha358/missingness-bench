@@ -1,6 +1,6 @@
 """Compare what a generator claims with what the oracle derives independently."""
 
-from .oracles import solve
+from .oracles import check_conditional_answer, solve
 from .schemas import AccessStatus, Case
 
 
@@ -12,7 +12,7 @@ def verify(case: Case) -> Case:
     """Return the case with the oracle result attached, or raise."""
     expected = case.expected
     candidate = expected.conditional_answer
-    oracle = solve(case.problem, [candidate] if candidate else [])
+    oracle = solve(case.problem)
     claims = {
         "decidability": (expected.decidability, oracle.decidability),
         "answer": (expected.answer, oracle.answer),
@@ -20,11 +20,14 @@ def verify(case: Case) -> Case:
         "acceptable_actions": (
             set(expected.acceptable_actions), set(oracle.acceptable_actions)
         ),
-        "missing_facts": (
-            [expected.missing_facts] if expected.missing_facts else [],
-            oracle.minimal_missing_sets,
+        "missing_sets": (
+            {frozenset(group) for group in expected.missing_sets},
+            {frozenset(group) for group in oracle.minimal_missing_sets},
         ),
-        "conditional_answer": ([candidate] if candidate else [], oracle.conditional_answers),
+        "has_conditional_answer": (candidate is not None, bool(oracle.conditional_answers)),
+        "conditional_answer": (
+            True, candidate is None or check_conditional_answer(case.problem, candidate)
+        ),
         "derived_facts": (
             {f: AccessStatus.DERIVABLE for f in expected.derived_facts},
             {f: oracle.access_status.get(f) for f in expected.derived_facts},

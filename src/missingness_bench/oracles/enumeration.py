@@ -1,12 +1,12 @@
 """Exhaustive oracle: enumerate the world space and read everything off W(E).
 
 This module must not import from ``generators``. It sees only a ``Problem``,
-never the hidden world or the generator's claims (a proposed conditional answer
-is accepted as a candidate and checked against every admissible world).
+never the hidden world or the generator's claims. Verdicts depend on the
+problem alone; submitted formulas are judged by ``check_conditional_answer``.
 """
 
 import ast
-from collections.abc import Iterable
+from fractions import Fraction
 from itertools import combinations, product
 from math import prod
 from typing import Any
@@ -17,16 +17,11 @@ from ..schemas import (
     AccessStatus, Action, Decidability, Fact, FactStatus, OracleResult, Problem,
 )
 
-ORACLE_VERSION = "enumeration-0.1.0"
+ORACLE_VERSION = "enumeration-0.2.0"
 MAX_WORLDS = 200_000
 
 
-def solve(
-    problem: Problem,
-    conditional_candidates: Iterable[str] = (),
-    *,
-    max_worlds: int = MAX_WORLDS,
-) -> OracleResult:
+def solve(problem: Problem, *, max_worlds: int = MAX_WORLDS) -> OracleResult:
     variables = problem.variables
     symbols = [v.symbol for v in variables]
     if len(set(symbols)) != len(symbols):
@@ -55,6 +50,8 @@ def solve(
     fact_ids = [fact_id for fact_id, _ in rules]
     catalog = {v.symbol: v.id for v in variables if v.in_catalog}
 
+    direct_lookup = problem.query.strip() in catalog
+
     if not admissible:
         return OracleResult(
             oracle_version=ORACLE_VERSION,
@@ -62,6 +59,7 @@ def solve(
             acceptable_actions=[Action.REPORT_CONTRADICTION],
             fact_status=FactStatus.UNDEFINED,
             minimal_evidence_sets=_minimal_fact_sets(fact_ids, answers_by_mask, 0),
+            direct_lookup=direct_lookup,
         )
 
     answers = {answer for _, answer in admissible}
@@ -69,6 +67,7 @@ def solve(
         oracle_version=ORACLE_VERSION,
         decidability=Decidability.UNIQUE if len(answers) == 1 else Decidability.MULTIPLE,
         fact_status=_fact_status(answers),
+        direct_lookup=direct_lookup,
     )
     access = _access(problem.facts, catalog, [w for w, _ in admissible])
     result.access_status = {catalog[s]: status for s, status in access.items()}
@@ -83,8 +82,7 @@ def solve(
     other_world = next(w for w, a in admissible if a != first_answer)
     result.witness_worlds = [first_world, other_world]
 
-    known = (AccessStatus.GIVEN, AccessStatus.DERIVABLE)
-    unresolved = [s for s in catalog if access[s] not in known]
+    unresolved = _unresolved(access)
     missing = _minimal_missing_sets(unresolved, admissible)
     result.minimal_missing_sets = [[catalog[s] for s in group] for group in missing]
     result.acceptable_requests = [
@@ -92,9 +90,12 @@ def solve(
         for group in missing
         if all(access[s] != AccessStatus.UNAVAILABLE for s in group)
     ]
-    result.conditional_answers = [
-        c for c in conditional_candidates if _conditional_holds(c, unresolved, admissible)
-    ]
+    formulas = (
+        _formula(group, admissible)
+        for group in missing
+        if problem.query.strip() not in group
+    )
+    result.conditional_answers = [f for f in formulas if f]
 
     can_surely_request = any(
         all(access[s] == AccessStatus.REQUESTABLE for s in group) for group in missing
@@ -185,10 +186,85 @@ def _minimal_fact_sets(
     return [[fact_ids[i] for i in range(len(fact_ids)) if f >> i & 1] for f in found]
 
 
-def _conditional_holds(
-    source: str, unresolved: list[str], admissible: list[tuple[dict[str, Any], Any]]
-) -> bool:
-    expression = Expression(source, arithmetic_only=True)
-    if not expression.names or not expression.names <= set(unresolved):
+def _formula(
+    symbols: tuple[str, ...], admissible: list[tuple[dict[str, Any], Any]]
+) -> str | None:
+    """Express the answer through ``symbols``, or return None if that is not possible.
+
+    The formula is a sum of products of distinct symbols with integer coefficients,
+    found by solving a linear system over all admissible worlds.
+    """
+    if any(type(answer) is not int for _, answer in admissible):
+        return None
+    points = {tuple(w[s] for s in symbols): answer for w, answer in admissible}
+    if any(type(x) is not int for point in points for x in point):
+        return None
+    terms = [
+        group for size in range(len(symbols) + 1)
+        for group in combinations(range(len(symbols)), size)
+    ]
+    rows = [
+        [Fraction(prod(point[i] for i in term)) for term in terms] + [Fraction(answer)]
+        for point, answer in points.items()
+    ]
+    pivots: list[int] = []
+    for column in range(len(terms)):
+        rank = len(pivots)
+        pivot = next((r for r in range(rank, len(rows)) if rows[r][column]), None)
+        if pivot is None:
+            continue
+        rows[rank], rows[pivot] = rows[pivot], rows[rank]
+        rows[rank] = [x / rows[rank][column] for x in rows[rank]]
+        for r, row in enumerate(rows):
+            if r != rank and (factor := row[column]):
+                rows[r] = [x - factor * y for x, y in zip(row, rows[rank])]
+        pivots.append(column)
+    if any(row[-1] for row in rows[len(pivots):]):
+        return None
+    parts = []
+    for row, column in zip(rows, pivots):
+        value = row[-1]
+        if value.denominator != 1:
+            return None
+        if value:
+            names = [symbols[i] for i in terms[column]]
+            factors = names if names and value == 1 else [str(value), *names]
+            parts.append(" * ".join(factors))
+    return " + ".join(parts)
+
+
+def check_conditional_answer(problem: Problem, source: str) -> bool:
+    """Judge a submitted formula: does it give the answer in every admissible world?
+
+    It may use only unresolved catalog facts. When the question asks for a catalog
+    fact itself, repeating that fact is a restatement and is rejected, while a
+    formula in other facts is accepted. Unusable text returns False.
+    """
+    try:
+        expression = Expression(source, arithmetic_only=True)
+    except ExpressionError:
         return False
-    return all(expression(w) == answer for w, answer in admissible)
+    symbols = [v.symbol for v in problem.variables]
+    query = _bind(problem.query, symbols)
+    rules = [_bind(f.constraint, symbols) for f in problem.facts if f.constraint]
+    every_world = (
+        dict(zip(symbols, values))
+        for values in product(*(v.domain for v in problem.variables))
+    )
+    worlds = [w for w in every_world if all(rule(w) for rule in rules)]
+    catalog = {v.symbol: v.id for v in problem.variables if v.in_catalog}
+    allowed = set(_unresolved(_access(problem.facts, catalog, worlds)))
+    allowed.discard(problem.query.strip())
+    if not worlds or not expression.names or not expression.names <= allowed:
+        return False
+    if len({query(w) for w in worlds}) == 1:
+        return False
+    try:
+        return all(expression(w) == query(w) for w in worlds)
+    except TypeError:  # a symbol may hold text, such as "not_present"
+        return False
+
+
+def _unresolved(access: dict[str, AccessStatus]) -> list[str]:
+    known = (AccessStatus.GIVEN, AccessStatus.DERIVABLE)
+    return [s for s, status in access.items() if status not in known]

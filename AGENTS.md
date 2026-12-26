@@ -21,9 +21,9 @@
 | パス | 役割 |
 |---|---|
 | `absence-bench-v0.1.md` | 原典の研究構想・MVP企画書（原則そのまま保持） |
-| `src/missingness_bench/` | 生成器・Oracle・照合・CLI |
+| `src/missingness_bench/` | 生成器・Oracle・照合・採点器・モデル接続・CLI |
 | `tests/` | テスト（手計算の期待値を含む） |
-| `examples/` | 生成したサンプル問題（正解を含む） |
+| `examples/` | 生成したサンプル問題（正解を含む）とbaselineレポート |
 | `docs/research/` | 研究の問い・先行研究調査の枠組み |
 | `docs/spec/` | 不在の操作的定義・評価スキーマ・指標・問題ファミリー仕様 |
 | `docs/architecture/` | MVP構成・パイプライン・ADR（意思決定記録） |

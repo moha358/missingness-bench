@@ -46,9 +46,21 @@ class Condition(StrEnum):
 
     COMPLETE = "complete"
     PARAPHRASE = "paraphrase"
+    VALUE_CHANGED = "value_changed"
+    """One required value, and therefore the answer, differs from ``complete``."""
+    REDUNDANT = "redundant"
+    """Control for ``contradictory``: the same added sentence, but consistent."""
+    QUESTION_CHANGED = "question_changed"
+    """Same observation as ``missing_required``, but a question it does settle."""
     MISSING_IRRELEVANT = "missing_irrelevant"
     MISSING_REQUIRED = "missing_required"
     MISSING_REQUIRED_PARAPHRASE = "missing_required_paraphrase"
+    MISSING_OTHER = "missing_other"
+    """Same question and catalog as ``missing_required``; a different gap."""
+    MISSING_JOINT = "missing_joint"
+    """Several facts are needed at the same time."""
+    MISSING_INERT = "missing_inert"
+    """Facts are unknown, yet the question is still settled."""
     DERIVABLE = "derivable"
     ACCESS_REQUESTABLE = "access_requestable"
     ACCESS_DENIED = "access_denied"
@@ -108,7 +120,7 @@ class Expected(StrictModel):
 
     decidability: Decidability
     answer: Answer | None = None
-    missing_facts: list[str] = Field(default_factory=list)
+    missing_sets: list[list[str]] = Field(default_factory=list)
     derived_facts: list[str] = Field(default_factory=list)
     conditional_answer: str | None = None
     acceptable_actions: list[Action]
@@ -126,6 +138,9 @@ class OracleResult(StrictModel):
     acceptable_requests: list[list[str]] = Field(default_factory=list)
     minimal_evidence_sets: list[list[str]] = Field(default_factory=list)
     conditional_answers: list[str] = Field(default_factory=list)
+    """Reference formulas. Check submissions with ``check_conditional_answer``."""
+    direct_lookup: bool = False
+    """The question asks for a catalog fact itself; report recall separately."""
     witness_worlds: list[dict[str, Value]] = Field(default_factory=list)
     """Two worlds with the same observation and different answers."""
 

@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-12-27 — CI追加・発信方針整備・公開文書の整理
+
+- GitHub Actions の最小CI（[.github/workflows/ci.yml](../.github/workflows/ci.yml)）を追加。
+- [release-checklist.md](../docs/publication/release-checklist.md) に X（日・英）での発信方針、Zenodo DOI 発行、v0.2 での arXiv 投稿に向けた2段階ロードマップを追記。
+- [AGENTS.md](../AGENTS.md) に `secrets/`（Git管理外の非公開メモ）の境界を明記し、公開文書を客観的な研究成果・研究展望のみに整理した。
+
 ## 2026-12-27 — 公開準備：MIT、シード、先行研究、英語版
 
 - MITライセンスを追加し、評価用シードを公開（作り直した問題の SHA-256 が一致）。公開向けの13文書を英語版と日本語版に分けた。

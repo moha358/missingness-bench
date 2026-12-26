@@ -36,5 +36,5 @@
 
 ## 次のアクション候補
 
-1. LinkedIn と note で発信する（[方針](../docs/publication/release-checklist.md)）。
+1. X（日・英）、LinkedIn、note で発信し、必要に応じて Zenodo DOI を発行する（[方針](../docs/publication/release-checklist.md)）。
 2. v0.1 のためのモデル評価は追加しない。新しい実験は [v0.2 の候補](../docs/planning/roadmap.ja.md#v02-の候補未決定)とする。

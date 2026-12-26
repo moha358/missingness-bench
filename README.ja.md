@@ -86,9 +86,7 @@ uv run missingness-bench report --results baseline.jsonl model.jsonl --out repor
 
 - ドキュメント索引: [docs/README.ja.md](./docs/README.ja.md)
 - 制約と非主張: [limitations.ja.md](./docs/planning/limitations.ja.md)
-- 原典企画書: [absence-bench-v0.1.md](./absence-bench-v0.1.md)
-- AI協業ガイド: [AGENTS.md](./AGENTS.md)
-- 協業メモリ: [memory/README.md](./memory/README.md)
+- 開発・AI協業ガイド: [AGENTS.md](./AGENTS.md)
 
 ## MVP構成
 

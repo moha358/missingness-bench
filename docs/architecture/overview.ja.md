@@ -44,7 +44,6 @@ missingness-bench/
   tests/
   examples/
   docs/
-  memory/
 ```
 
 ## 3. 技術スタック候補

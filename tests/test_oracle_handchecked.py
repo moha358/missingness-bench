@@ -1,6 +1,6 @@
 """Small problems whose answers were worked out by hand, without the generators.
 
-Sources: the box table in absence-bench-v0.1.md section 4.3 and the shipping
+Sources: the initial v0.1 design notes (box table) and the shipping
 example in docs/research/research-vision.md, plus cases for the other axes.
 """
 

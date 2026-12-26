@@ -6,7 +6,7 @@
 
 ## Context
 
-Stage 1（`schemas.py`・生成器・Oracle・評価器）の実装に進むにあたり、[open-questions.md](../../../memory/open-questions.md) で未決だった以下のスキーマ論点を確定する必要がある。
+Stage 1（`schemas.py`・生成器・Oracle・評価器）の実装に進むにあたり、未決だった以下のスキーマ論点を確定する必要がある。
 
 1. `action` enum の正式値
 2. 型付きスキーマの実装ライブラリ（`dataclass` vs `Pydantic`）

@@ -2,7 +2,7 @@
 
 - **Status**: Accepted（企画書 v0.1 に基づく初期方針）
 - **Date**: 2026-12-25
-- **Source**: [absence-bench-v0.1.md](../../../absence-bench-v0.1.md)
+- **Source**: 初期企画ノート（v0.1, 2026-12-25）
 
 ## Context
 

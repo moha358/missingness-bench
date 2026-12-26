@@ -2,7 +2,7 @@
 
 [English](./README.md)
 
-Missingness Bench のドキュメント索引です。原典企画書 [absence-bench-v0.1.md](../absence-bench-v0.1.md) はスナップショットとして保持し、今後の仕様更新・設計判断はこの `docs/` 配下で行います。
+Missingness Bench のドキュメント索引です。仕様・実験記録・設計判断（ADR）をこの `docs/` 配下にまとめています。
 
 ## Research（研究・調査）
 

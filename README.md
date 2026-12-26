@@ -92,8 +92,7 @@ Four deterministic baselines are included: `direct_reader`, `always_answer`, `al
 
 - [Documentation index](./docs/README.md) ([Japanese](./docs/README.ja.md))
 - [Limitations and non-claims](./docs/planning/limitations.md)
-- Original concept note (Japanese): [absence-bench-v0.1.md](./absence-bench-v0.1.md)
-- Guide for AI collaborators (Japanese): [AGENTS.md](./AGENTS.md)
+- [Guide for contributors and coding agents](./AGENTS.md)
 
 ## MVP Stack
 

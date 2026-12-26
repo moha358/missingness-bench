@@ -38,4 +38,3 @@ These record how decisions were made. You do not need them to use the benchmark.
 - Experiments: [difficulty levels](./planning/difficulty-levels.md), [contradictions](./planning/contradiction-design.md), [model comparison](./planning/model-comparison.md)
 - Reviews: [stage 1](./planning/stage1-review.md), [stage 2](./planning/stage2-review.md), [stage 2 implementation](./planning/stage2-implementation-review.md)
 - [Release checklist](./publication/release-checklist.md)
-- [Original concept note](../absence-bench-v0.1.md), kept unchanged

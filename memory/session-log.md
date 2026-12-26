@@ -1,0 +1,69 @@
+# Session Log
+
+各セッションの変更内容・決定・次回への引き継ぎを時系列（新しいものを上）で簡潔に記録します。
+
+---
+
+## 2026-12-26 — Stage 1 評価の引き継ぎ
+
+- [評価と改善案](../docs/planning/stage1-review.md)を追加し、掲載コマンドで2,800ケースの集計を再現。矛盾分類は2,800/2,800、不足事実の特定は算術・記録で各400/400、関係問題の最頻出規則は368/400。いずれも単純規則の部分評価。
+- 記録問題で候補式により許容行動が変わる現象も再現。次回はレビューのP0と対照ペアを参照。実装変更・仕様決定なし。D-0011 は Proposed のまま。
+
+## 2026-12-26 — Stage 1: 生成器とOracleの実装
+
+- **目的**: ロードマップ Stage 1 の成果物を実装する。
+- **変更内容**: `pyproject.toml`、`src/missingness_bench/`、`tests/`、`examples/sample-cases.jsonl` を作成。ADR-0003（Proposed）を追加し、関連文書を更新。
+- **確認結果**: テスト50件が通過。シード1001の840ケースで生成器とOracleが全件一致。
+- **注意点**: 目視確認で、注文問題の請求額の規則が形式制約から漏れていたことを発見し修正した。この種のずれは生成器とOracleの照合では検出できないため、問題文を追加するときは文面も読むこと。
+- **残課題 / 次回**: ADR-0003 と問題文の確認後、Stage 2（採点器・baseline・アダプタ）へ進む。
+
+## 2026-12-26 — ADR-0002: MVP評価スキーマ確定
+
+- **目的**: Stage 1 実装前に `open-questions.md` のスキーマ論点を確定し、ADRとして記録する。
+- **変更内容**:
+  - [ADR-0002](../docs/architecture/decisions/0002-evaluation-schema.md) を作成（`action` 5種、`Pydantic v2`、`explanation` 任意、`ast` ベース軽量式同値判定、`confidence` と `confidence_source` の分離）。
+  - [docs/spec/evaluation-schema.md](../docs/spec/evaluation-schema.md)、[docs/README.md](../docs/README.md) を更新。
+  - [memory/decisions.md](./decisions.md)（D-0010）、[memory/open-questions.md](./open-questions.md)、[memory/project-state.md](./project-state.md) を更新。
+- **残課題 / 次回**:
+  - Stage 1 実装：`pyproject.toml`、`src/missingness_bench/schemas.py`、1ファミリー目の生成器・Oracle・テストの作成。
+
+## 2026-12-26 — プロジェクト名を Missingness Bench へ改称
+
+- **目的**: 既存の `AbsenceBench`（`arXiv:2506.11440`）との名称重複を解消するため、プロジェクト名・ディレクトリを `Missingness Bench`（`missingness-bench`）に統一する。
+- **変更内容**:
+  - ディレクトリを `absence-bench/` → `missingness-bench/` にリネーム。
+  - `AGENTS.md`, `README.md`, `README.ja.md`, `docs/` 配下, `memory/` 配下のプロジェクト名・パッケージ名（`missingness_bench`）・CLIコマンド例を更新。
+  - 原典企画書 `absence-bench-v0.1.md` と、先行研究 `AbsenceBench` への言及・履歴ログはそのまま保持。
+- **決定事項**: D-0009 を `memory/decisions.md` に追記。
+- **残課題 / 次回**:
+  - Stage 1 準備（JSONスキーマ詳細の確定・ADR作成、または `pyproject.toml` / `schemas.py` の作成）。
+
+## 2026-12-26 — 公開目的と研究展望の明文化
+
+- 汎用研究としての公開目的を D-0008 と研究ノートに記録し、日英README、資料索引、研究の問いから参照できるようにした。
+- 観測を固定して問いを変える評価と、未解決の記憶が探索に与える影響の実験は提案段階。MVPの仕様や未決事項に変更なし。
+
+## 2026-12-26 — Stage 0: 先行研究・名称重複調査
+
+- **目的**: 既存ベンチマークとの重複・差分および「Absence Bench」名称重複を調査し、`docs/research/related-work.md` に整理する。
+- **変更内容**:
+  - [docs/research/related-work.md](../docs/research/related-work.md) を更新（`AbsenceBench`, `AbstentionBench`, `QuestBench`, `CLAMBER`, `CLARPAIR`, `ClarifyCodeBench`, `TruthfulQA/SimpleQA`, `Calibration/Selective Prediction` を比較整理）。
+  - [memory/open-questions.md](./open-questions.md)、[memory/project-state.md](./project-state.md)、[docs/publication/release-checklist.md](../docs/publication/release-checklist.md) を更新。
+- **重要な発見**:
+  - 既存の **`AbsenceBench`**（`arXiv:2506.11440`, `harvey-fin/absence-bench`）が存在。テキスト列の欠落スパン検出（「逆 Needle-in-a-Haystack」）が対象で設計は異なるが、公開前にリネーム検討が必要。
+  - 構造的に最も近い先行研究は **`QuestBench`**（未指定CSP）と **`CLARPAIR`**（最小ペア行動境界）。
+- **残課題 / 次回**:
+  - リネーム要否の判断、および Stage 1 準備（JSONスキーマ詳細の確定・ADR作成）。
+
+## 2026-12-26 — 基盤ドキュメントとAI協業メモリの整備
+
+- **目的**: Absence Bench プロジェクト推進の土台となるドキュメント群をディレクトリ分離して整備し、AI協業用の永続メモリを構築する。
+- **変更内容**:
+  - ルート入口: `AGENTS.md`, `README.md`, `README.ja.md` を作成。
+  - `docs/`: `research/`, `spec/`, `architecture/`（ADR-0001含む）, `planning/`, `publication/` に分割し、索引 `docs/README.md` を作成。
+  - `memory/`: `README.md`, `project-state.md`, `decisions.md`, `open-questions.md`, `glossary.md`, `session-log.md` を作成。
+  - 原典企画書 `absence-bench-v0.1.md` は未変更のまま保持。
+- **決定事項**: D-0006, D-0007 を `memory/decisions.md` に追記。
+- **残課題 / 次回**:
+  - [open-questions.md](./open-questions.md) の未決事項（特にスキーマ詳細・ライセンス・モデル選定）を整理。
+  - Stage 0 の先行研究・名称重複調査、または Stage 1 の `pyproject.toml` / `schemas.py` 実装へ進む。

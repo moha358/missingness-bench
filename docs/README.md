@@ -1,0 +1,33 @@
+# Documentation Index
+
+Missingness Bench のドキュメント索引です。原典企画書 [absence-bench-v0.1.md](../absence-bench-v0.1.md) はスナップショットとして保持し、今後の仕様更新・設計判断はこの `docs/` 配下で行います。
+
+## Research（研究・調査）
+
+- [research/research-vision.md](./research/research-vision.md) — 汎用研究としての公開目的、欠損の重要性と探究行動に関する将来の実験案
+- [research/research-questions.md](./research/research-questions.md) — 短期・長期の研究の問いと関連領域
+- [research/related-work.md](./research/related-work.md) — 先行研究・既存評価との比較枠組み（段階0）
+
+## Specification（仕様）
+
+- [spec/formal-definitions.md](./spec/formal-definitions.md) — 不在の操作的定義、6ケース、4つの独立軸
+- [spec/problem-families.md](./spec/problem-families.md) — 初期3ファミリー・ペア/反事実テスト・拡張候補
+- [spec/evaluation-schema.md](./spec/evaluation-schema.md) — 構造化応答JSON・Oracle仕様・決定論的採点設計
+- [spec/metrics.md](./spec/metrics.md) — 評価指標一覧・可視化・漏洩防止・再現性要件
+
+## Architecture（構成・意思決定）
+
+- [architecture/overview.md](./architecture/overview.md) — MVPディレクトリ構成・パイプライン・アダプタ契約・CLI設計
+- [architecture/decisions/0001-mvp-foundation.md](./architecture/decisions/0001-mvp-foundation.md) — ADR-0001: MVPの技術基盤と設計原則
+- [architecture/decisions/0002-evaluation-schema.md](./architecture/decisions/0002-evaluation-schema.md) — ADR-0002: 評価スキーマ・`Pydantic v2`・軽量式同値判定
+- [architecture/decisions/0003-stage1-generation-and-oracle.md](./architecture/decisions/0003-stage1-generation-and-oracle.md) — ADR-0003: 生成器とOracleの照合・許容行動・モデルへの提示内容（確認待ち）
+
+## Planning（計画・制約）
+
+- [planning/roadmap.md](./planning/roadmap.md) — 段階0〜3の進め方と完了条件、将来の拡張研究
+- [planning/stage1-review.md](./planning/stage1-review.md) — Stage 1 の評価、2,800ケースの再現手順、改善案と回帰テスト候補
+- [planning/limitations.md](./planning/limitations.md) — 既知の制約・非主張・過大解釈を防ぐガイドライン
+
+## Publication（公開・発信）
+
+- [publication/release-checklist.md](./publication/release-checklist.md) — GitHub/LinkedIn/note 公開・ライセンス・権利確認チェックリスト
